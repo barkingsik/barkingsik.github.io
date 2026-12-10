@@ -332,9 +332,11 @@ const FB_CONFIG = {
 };
 const ORDER = ['m2', 'm1', 'm3', 'm4', 'm5', 'm6'];
 let fdb = null, gid = null, groupRef = null;
-function fbInit() { if (fdb) return true; try { firebase.initializeApp(FB_CONFIG); fdb = firebase.database(); return true; } catch (e) { return false; } }
+let fbWhy = '';
+function fbInit() { if (fdb) return true; try { firebase.initializeApp(FB_CONFIG); fdb = firebase.database(); return true; } catch (e) { fbWhy = typeof firebase === 'undefined' ? 'firebase 파일을 못 불러옴' : (e.message || 'init'); return false; } }
 const toHex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
-async function groupIdOf(code) { return toHex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('reading-dog|' + code.trim().toUpperCase()))).slice(0, 32); }
+async function groupIdOf(code) {
+  if (!window.crypto || !crypto.subtle) throw new Error('암호화 기능 없음(https 필요)'); return toHex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('reading-dog|' + code.trim().toUpperCase()))).slice(0, 32); }
 async function pbk(pw, salt) {
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
   return toHex(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 120000, hash: 'SHA-256' }, k, 256));
@@ -415,7 +417,7 @@ document.addEventListener('focusout', () => { if (needRender) setTimeout(() => {
 function attach() { detach(); groupRef = P(''); groupRef.on('value', snap => { populate(snap.val()); afterRemote(); }); }
 function detach() { if (groupRef) { groupRef.off(); groupRef = null; } }
 async function loadGroup(code) {
-  if (!fbInit()) throw new Error('fb');
+  if (!fbInit()) throw new Error(fbWhy || 'fb');
   const id = await groupIdOf(code), snap = await fdb.ref('g/' + id).once('value');
   if (!snap.exists()) return false;
   gid = id; GROUP_CODE = code.trim().toUpperCase(); populate(snap.val()); attach(); return true;
@@ -435,7 +437,7 @@ function buildSeed() {
   };
 }
 async function createGroup(code, pw) {
-  if (!fbInit()) throw new Error('fb');
+  if (!fbInit()) throw new Error(fbWhy || 'fb');
   const id = await groupIdOf(code);
   if ((await fdb.ref('g/' + id).once('value')).exists()) return false;
   const seed = buildSeed(); seed.meta.pw = { [HOST_ID]: await makePw(pw) };
@@ -619,6 +621,7 @@ function viewLogin() {
 }
 const nameOf0 = id => (roster.find(x => x.id === id) || { name: '총총' }).name;
 const NET_ERR = '연결이 안 돼요. 인터넷을 확인하고 다시 해 주세요.';
+const netErr = e => NET_ERR + ' (' + ((e && (e.code || e.message)) || 'unknown') + ')';
 function enter(who) {
   const L = state.login; me = who; L.pw = ''; L.pw2 = ''; L.msg = ''; L.mode = ''; saveMe();
   try { localStorage.setItem('code', GROUP_CODE); localStorage.setItem('who', me); } catch (e) {}
@@ -631,7 +634,7 @@ async function checkCode() {
   try {
     const ok = await loadGroup(c); L.busy = false;
     if (ok) { L.ready = true; L.code = GROUP_CODE; if (!roster.some(r => r.id === L.who)) L.who = HOST_ID; } else L.msg = '모임 코드가 맞지 않아요.';
-  } catch (e) { L.busy = false; L.msg = NET_ERR; }
+  } catch (e) { L.busy = false; L.msg = netErr(e); }
   render();
 }
 async function makeGroup() {
@@ -644,7 +647,7 @@ async function makeGroup() {
     const ok = await createGroup(c, L.pw); L.busy = false;
     if (!ok) { L.msg = '이미 쓰고 있는 코드예요. 다른 코드로 해 주세요.'; return render(); }
     L.ready = true; enter(HOST_ID);
-  } catch (e) { L.busy = false; L.msg = NET_ERR; render(); }
+  } catch (e) { L.busy = false; L.msg = netErr(e); render(); }
 }
 function otherCode() {
   detach(); gid = null; const L = state.login; L.ready = false; L.code = ''; L.msg = ''; L.pw = ''; L.pw2 = '';
@@ -662,7 +665,7 @@ async function doLogin() {
     if (first) { const rec = await makePw(L.pw); passwords[who] = rec; await P('meta/pw/' + who).set(rec); }
     else if (!(await checkPw(L.pw, passwords[who]))) { L.busy = false; L.msg = '비밀번호가 맞지 않아요.'; return render(); }
     L.busy = false; enter(who);
-  } catch (e) { L.busy = false; L.msg = NET_ERR; render(); }
+  } catch (e) { L.busy = false; L.msg = netErr(e); render(); }
 }
 function logout() { me = null; saveMe(); render(); }
 // 앱을 열 때: 기억해 둔 코드가 있으면 모임을 불러오고, 2시간 안의 로그인이면 바로 이어서 써요
@@ -676,7 +679,7 @@ async function boot() {
       L.ready = true; if (!roster.some(r => r.id === L.who)) L.who = HOST_ID;
       if (savedMe && roster.some(r => r.id === savedMe)) { me = savedMe; state.tab = 'together'; }
     } else { L.msg = '모임 코드가 바뀌었어요. 새 코드를 넣어 주세요.'; L.code = ''; try { localStorage.removeItem('code'); } catch (e) {} }
-  } catch (e) { L.busy = false; L.msg = NET_ERR; }
+  } catch (e) { L.busy = false; L.msg = netErr(e); }
   render(); if (me) scrollToDay(rToday(curRound()));
 }
 
@@ -1130,7 +1133,7 @@ async function setCode() {
     detach(); await oldRef.remove(); gid = nid; GROUP_CODE = v; attach();
     try { localStorage.setItem('code', v); } catch (e) {}
     state.cfg.code = null; state.msg = '모임 코드를 ' + v + '(으)로 바꿨어요. 다른 사람은 새 코드를 넣어야 들어올 수 있어요.';
-  } catch (e) { state.msg = NET_ERR; }
+  } catch (e) { state.msg = netErr(e); }
   render();
 }
 async function changeMyPw() {
@@ -1141,11 +1144,12 @@ async function changeMyPw() {
     else if (c.n1.length < 6) state.msg = '새 비밀번호는 6자리 이상으로 정해 주세요.';
     else if (c.n1 !== c.n2) state.msg = '새 비밀번호 두 칸이 서로 달라요.';
     else { const rec = await makePw(c.n1); passwords[HOST_ID] = rec; await P('meta/pw/' + HOST_ID).set(rec); c.cur = c.n1 = c.n2 = ''; state.msg = '비밀번호를 바꿨어요. 다음 로그인부터 새 비밀번호를 써요.'; }
-  } catch (e) { state.msg = NET_ERR; }
+  } catch (e) { state.msg = netErr(e); }
   render();
 }
 function copyInvite() {
-  const text = '같이 읽기 모임에 초대해요.\n모임 코드: ' + GROUP_CODE + '\n이름을 고르고, 나만 아는 비밀번호를 정해서 들어와요.';
+  const url = location.protocol.startsWith('http') ? location.origin + location.pathname : 'https://barkingsik.github.io/reading.html';
+  const text = '같이 읽기 모임에 초대해요.\n' + url + '\n모임 코드: ' + GROUP_CODE + '\n이름을 고르고, 나만 아는 비밀번호를 정해서 들어와요.';
   state.msgSec = 'code';
   try { navigator.clipboard.writeText(text); state.msg = '초대 문구를 복사했어요.'; } catch (e) { state.msg = '복사가 안 돼요. 코드를 직접 알려 주세요.'; }
   render();
