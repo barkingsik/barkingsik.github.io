@@ -226,6 +226,8 @@ nav button.on::before{content:""; position:absolute; left:0; right:0; top:-1px; 
 </div>
 <nav id="navwrap"><div class="in" id="nav"></div></nav>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
 /* =====================================================================
    1. 작은 그림, 날짜 도우미
@@ -252,31 +254,10 @@ function shortDate(s) { const [, m, d] = parts(s); return m + '/' + d; }
      · 같은 책: 모두가 한 권을 같이 읽어요.
      · 각자 다른 책: 기간만 같고, 사람마다 읽는 책이 달라요.
    ===================================================================== */
-let GROUP_CODE = 'DOG0070';   // 주최자(총총)가 설정에서 바꿀 수 있어요
+let GROUP_CODE = '';   // 지금 들어와 있는 모임 코드 (주최자가 설정에서 바꿀 수 있어요)
 const HOST_ID = 'm2';   // 총총 (고정)
-const roster = [
-  { id: 'm2', name: '총총' }, { id: 'm1', name: '에몽' }, { id: 'm3', name: '멤버3' },
-  { id: 'm4', name: '멤버4' }, { id: 'm5', name: '멤버5' }, { id: 'm6', name: '멤버6' }
-];
-const passwords = { m2: '123456' };   // 시안용. 진짜 앱에서는 Firebase가 안전하게 맡아요.
-
-// 읽기 계획 만들기: 토요일은 ❤️ 따라잡기 날, 나머지 날에 장을 고르게 나눠요
-function makePlan(start, days, total) {
-  const dates = [...Array(days)].map((_, i) => addDays(start, i));
-  const isHeart = (d, i) => weekday(d) === 6 && i < days - 1;
-  const readDays = dates.filter((d, i) => !isHeart(d, i)).length;
-  let k = 0, prev = 0;
-  return dates.map((d, i) => {
-    if (isHeart(d, i)) return [d, '❤️'];
-    k++;
-    const end = Math.max(Math.round(k * total / readDays), prev), s = prev + 1;
-    prev = end;
-    let label = s >= end ? 'Ch. ' + end : 'Ch. ' + s + '~' + end;
-    if (k === readDays) label += ' 완독';
-    return [d, label];
-  });
-}
-const mkBook = (title, author, start, days, chapters) => ({ title, author, chapters, plan: makePlan(start, days, chapters) });
+const roster = [];        // 모임 멤버 (서버에서 불러와요)
+const passwords = {};     // 암호화된 비밀번호 { id: {s, h} } (진짜 비밀번호는 어디에도 없어요)
 const inRosterOrder = ids => roster.map(r => r.id).filter(id => ids.includes(id));
 
 const bookJKB = { title: 'Just Keep Buying', author: 'Nick Maggiulli', chapters: 21, plan: [
@@ -290,13 +271,10 @@ const bookJKB = { title: 'Just Keep Buying', author: 'Nick Maggiulli', chapters:
 ] };
 const sameBooks = (ids, book) => Object.fromEntries(ids.map(id => [id, book]));
 
-const rounds = [
-  { id: 'r1', kind: 'same', title: bookJKB.title, dates: bookJKB.plan.map(p => p[0]),
-    members: ['m2', 'm1', 'm3', 'm4', 'm5'], books: sameBooks(['m2', 'm1', 'm3', 'm4', 'm5'], bookJKB) }
-];
+const rounds = [];
 
 /* =====================================================================
-   3. 시안용 예시 기록 (총총·에몽은 노션 진도표 전체 1~21챕터, 나머지는 모양 확인용 임시 데이터)
+   3. 시안용 예시 기록 (새 모임을 만들 때 처음 한 번만 서버에 넣는 총총·에몽의 노션 진도표 1~21챕터)
    ===================================================================== */
 const SEED_MEMO = {
   "2026-11-15": {"m1": "• 각자의 재정에따라 집중 대상 다름\n  • 나이가 들면 저축에서 투자로", "m2": "• 그냥 계속 하는 것의 법칙은 모든 곳에 해당되는 것 같다. 가장 단순하게 성공할 수 있는 방법.\n  • 젊은 생에는 저축이 중요, 후반생에는 투자가 압도적으로 중요."},
@@ -332,12 +310,6 @@ const SEED_COMMENTS = {
   "r1|2026-12-10": [{who:"m1", text:"미리 부자!! 중요한거 같아."}],
   "r1|2026-12-11": [{who:"m2", text:"끝!!!!!"}]
 };
-const SEED_MISSED = {   // 읽지 못한 날 (시안용)
-  m3: ['2026-11-22', '2026-12-11'],
-  m4: ['2026-12-09', '2026-12-10', '2026-12-11'],
-  m5: ['2026-12-03', '2026-12-10', '2026-12-11']
-};
-
 /* =====================================================================
    4. 데이터 창고 (db)
    지금은 변수에만 저장해요. 새로고침하면 사라져요.
@@ -348,28 +320,129 @@ const comments = {};   // comments['독서|날짜'] = [ {who, text} ]
 const reviews = {};    // reviews['독서|멤버'] = { stars: 0~5, line: '한 줄 평' }
 const likes = {};      // likes['독서|날짜|멤버'] = [ 공감한 사람 id ]
 
+/* ---- 서버(Firebase)와 이어 주는 부분 ----
+   모든 기록은 g/<모임 코드를 암호화한 값>/ 아래에 저장돼요.
+   · records/독서/날짜/멤버 = {done, memo}  → 사람·날짜마다 따로라서 서로 덮어쓰지 않아요
+   · comments/독서/날짜/… = 댓글 (추가만 해요)   · likes, reviews 도 사람별로 따로
+   · 바꾼 칸만 보내요 (통째로 보내지 않아요) */
+const FB_CONFIG = {
+  apiKey: "AIzaSyBZxrPDw0h1Qx4bMOHa9aRaNZ2xwcWETDw", authDomain: "reading-dog.firebaseapp.com",
+  databaseURL: "https://reading-dog-default-rtdb.firebaseio.com", projectId: "reading-dog",
+  storageBucket: "reading-dog.firebasestorage.app", messagingSenderId: "1029000033552", appId: "1:1029000033552:web:81a09b350b2ae284a72195"
+};
+const ORDER = ['m2', 'm1', 'm3', 'm4', 'm5', 'm6'];
+let fdb = null, gid = null, groupRef = null;
+function fbInit() { if (fdb) return true; try { firebase.initializeApp(FB_CONFIG); fdb = firebase.database(); return true; } catch (e) { return false; } }
+const toHex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+async function groupIdOf(code) { return toHex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('reading-dog|' + code.trim().toUpperCase()))).slice(0, 32); }
+async function pbk(pw, salt) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+  return toHex(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 120000, hash: 'SHA-256' }, k, 256));
+}
+async function makePw(pw) { const salt = crypto.getRandomValues(new Uint8Array(16)); return { s: toHex(salt), h: await pbk(pw, salt) }; }
+async function checkPw(pw, rec) { return !!rec && (await pbk(pw, new Uint8Array(rec.s.match(/../g).map(x => parseInt(x, 16))))) === rec.h; }
+const P = path => fdb.ref('g/' + gid + (path ? '/' + path : ''));
+
+const memoPending = {}, memoTimer = {}, memoVer = {};
+function flushMemo(k) {
+  const info = memoPending[k]; if (!info || !gid) return;
+  clearTimeout(memoTimer[k]); const v = memoVer[k];
+  P(`records/${info.rid}/${info.d}/${info.m}`).update({ memo: (records[k] || {}).memo || '' }).then(() => { if (memoVer[k] === v) delete memoPending[k]; }, () => {});
+}
+const flushAllMemos = () => Object.keys(memoPending).forEach(flushMemo);
+window.addEventListener('pagehide', flushAllMemos);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushAllMemos(); });
+
 const db = {
   getRecord(rid, d, m) { return records[rid + '|' + d + '|' + m] || (records[rid + '|' + d + '|' + m] = { done: false, memo: '' }); },
-  setRecord(rid, d, m, patch) { Object.assign(db.getRecord(rid, d, m), patch); },
+  setRecord(rid, d, m, patch) {
+    const k = rid + '|' + d + '|' + m; Object.assign(db.getRecord(rid, d, m), patch);
+    if (!gid) return;
+    if ('done' in patch) P(`records/${rid}/${d}/${m}`).update({ done: !!patch.done });
+    if ('memo' in patch) { memoPending[k] = { rid, d, m }; memoVer[k] = (memoVer[k] || 0) + 1; clearTimeout(memoTimer[k]); memoTimer[k] = setTimeout(() => flushMemo(k), 700); }
+  },
   getReview(rid, m) { return reviews[rid + '|' + m] || { stars: 0, line: '' }; },
-  setReview(rid, m, patch) { reviews[rid + '|' + m] = Object.assign({ stars: 0, line: '' }, reviews[rid + '|' + m], patch); },
+  setReview(rid, m, patch) {
+    reviews[rid + '|' + m] = Object.assign({ stars: 0, line: '' }, reviews[rid + '|' + m], patch);
+    if (gid) P(`reviews/${rid}/${m}`).set(reviews[rid + '|' + m]);
+  },
   getComments(rid, d) { return comments[rid + '|' + d] || []; },
-  addComment(rid, d, who, text) { (comments[rid + '|' + d] = comments[rid + '|' + d] || []).push({ who, text }); },
+  addComment(rid, d, who, text) {
+    (comments[rid + '|' + d] = comments[rid + '|' + d] || []).push({ who, text });
+    if (gid) P(`comments/${rid}/${d}`).push({ who, text, t: Date.now() });
+  },
   getLikes(rid, d, m) { return likes[rid + '|' + d + '|' + m] || []; },
   toggleLike(rid, d, m, by) {
-    const k = rid + '|' + d + '|' + m, list = likes[k] || [];
-    likes[k] = list.includes(by) ? list.filter(x => x !== by) : list.concat(by);
+    const k = rid + '|' + d + '|' + m, list = likes[k] || [], had = list.includes(by);
+    likes[k] = had ? list.filter(x => x !== by) : list.concat(by);
+    if (gid) { const ref = P(`likes/${rid}/${d}/${m}/${by}`); if (had) ref.remove(); else ref.set(true); }
   }
 };
+function saveRound(r) { if (gid) P('rounds/' + r.id).set(JSON.parse(JSON.stringify(r))); }
 
-rounds[0].dates.forEach(d => ['m1', 'm2', 'm3', 'm4', 'm5'].forEach(m => {
-  db.setRecord('r1', d, m, { done: !(SEED_MISSED[m] || []).includes(d), memo: (SEED_MEMO[d] && SEED_MEMO[d][m]) || '' });
-}));
-db.setRecord('r1', '2026-12-11', 'm1', { done: false });
-db.setRecord('r1', '2026-12-11', 'm2', { done: true });
-Object.keys(SEED_COMMENTS).forEach(k => comments[k] = SEED_COMMENTS[k].slice());
-db.toggleLike('r1', '2026-12-10', 'm2', 'm1');
-db.setReview('r1', 'm1', { stars: 4, line: '계속 사는 습관이 제일 쉬운 투자라는 말이 남았다.' });
+// 서버에서 받은 내용을 화면용 변수에 채워요
+const vals = o => o ? Object.values(o) : [];
+function populate(v) {
+  v = v || {};
+  const meta = v.meta || {}, names = meta.roster || {};
+  roster.splice(0, roster.length, ...ORDER.filter(id => names[id]).map(id => ({ id, name: names[id] })));
+  Object.keys(passwords).forEach(k => delete passwords[k]); Object.assign(passwords, meta.pw || {});
+  rounds.splice(0, rounds.length, ...vals(v.rounds));
+  rounds.forEach(r => {
+    r.members = vals(r.members); r.dates = vals(r.dates);
+    Object.keys(r.books || {}).forEach(m => { const b = r.books[m]; b.plan = vals(b.plan).map(x => vals(x)); });
+  });
+  const keep = {}; Object.keys(memoPending).forEach(k => { if (records[k]) keep[k] = records[k]; });
+  [records, comments, reviews, likes].forEach(o => Object.keys(o).forEach(k => delete o[k]));
+  const R = v.records || {};
+  Object.keys(R).forEach(rid => Object.keys(R[rid]).forEach(d => Object.keys(R[rid][d]).forEach(m => { const x = R[rid][d][m]; records[rid + '|' + d + '|' + m] = { done: !!x.done, memo: x.memo || '' }; })));
+  Object.assign(records, keep);
+  const C = v.comments || {};
+  Object.keys(C).forEach(rid => Object.keys(C[rid]).forEach(d => { comments[rid + '|' + d] = Object.keys(C[rid][d]).sort().map(k => ({ who: C[rid][d][k].who, text: C[rid][d][k].text })); }));
+  const V = v.reviews || {};
+  Object.keys(V).forEach(rid => Object.keys(V[rid]).forEach(m => { reviews[rid + '|' + m] = { stars: V[rid][m].stars || 0, line: V[rid][m].line || '' }; }));
+  const L = v.likes || {};
+  Object.keys(L).forEach(rid => Object.keys(L[rid]).forEach(d => Object.keys(L[rid][d]).forEach(m => { likes[rid + '|' + d + '|' + m] = Object.keys(L[rid][d][m]); })));
+}
+let needRender = false;
+const typing = () => { const a = document.activeElement; return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); };
+function afterRemote() {
+  if (me && !roster.some(r => r.id === me)) { me = null; saveMe(); }
+  if (typing()) { needRender = true; return; }
+  render();
+}
+document.addEventListener('focusout', () => { if (needRender) setTimeout(() => { if (needRender && !typing()) { needRender = false; render(); } }, 80); });
+function attach() { detach(); groupRef = P(''); groupRef.on('value', snap => { populate(snap.val()); afterRemote(); }); }
+function detach() { if (groupRef) { groupRef.off(); groupRef = null; } }
+async function loadGroup(code) {
+  if (!fbInit()) throw new Error('fb');
+  const id = await groupIdOf(code), snap = await fdb.ref('g/' + id).once('value');
+  if (!snap.exists()) return false;
+  gid = id; GROUP_CODE = code.trim().toUpperCase(); populate(snap.val()); attach(); return true;
+}
+// 새 모임을 처음 만들 때 한 번만: 노션에서 가져온 총총·에몽의 1~21챕터 기록을 넣어 둬요
+function buildSeed() {
+  const rd = bookJKB.plan.map(p => p[0]);
+  const rec = { r1: {} };
+  rd.forEach(d => ['m1', 'm2'].forEach(m => { (rec.r1[d] = rec.r1[d] || {})[m] = { done: !(m === 'm1' && d === '2026-12-11'), memo: (SEED_MEMO[d] && SEED_MEMO[d][m]) || '' }; }));
+  const cm = { r1: {} };
+  Object.keys(SEED_COMMENTS).forEach(k => { const d = k.split('|')[1]; cm.r1[d] = {}; SEED_COMMENTS[k].forEach((c, i) => { cm.r1[d]['c' + String(i).padStart(3, '0')] = { who: c.who, text: c.text, t: 0 }; }); });
+  const book = JSON.parse(JSON.stringify(bookJKB));
+  return {
+    meta: { roster: { m2: '총총', m1: '에몽', m3: '멤버3', m4: '멤버4', m5: '멤버5', m6: '멤버6' } },
+    rounds: { r1: { id: 'r1', kind: 'same', title: book.title, dates: rd, members: ['m2', 'm1'], books: { m2: book, m1: book } } },
+    records: rec, comments: cm
+  };
+}
+async function createGroup(code, pw) {
+  if (!fbInit()) throw new Error('fb');
+  const id = await groupIdOf(code);
+  if ((await fdb.ref('g/' + id).once('value')).exists()) return false;
+  const seed = buildSeed(); seed.meta.pw = { [HOST_ID]: await makePw(pw) };
+  await fdb.ref('g/' + id).set(seed);
+  return loadGroup(code);
+}
+
 /* =====================================================================
    5. 독서(회차) 도우미
    ===================================================================== */
@@ -405,19 +478,19 @@ function ensureBook(r, m) {
 let me = null;   // 로그인한 사람. null이면 로그인 화면
 const LOGIN_HOURS = 2;   // 로그인하고 이 시간이 지나면 자동으로 로그아웃돼요 (쓰고 있어도 똑같이 적용)
 function loginExpired() { try { return Date.now() - Number(localStorage.getItem('meAt') || 0) >= LOGIN_HOURS * 3600000; } catch (e) { return false; } }
+let savedMe = null;   // 이 폰에 남아 있는 로그인 (2시간 안이면 이어서 써요)
 try {
-  const s = localStorage.getItem('me');
-  if (roster.some(r => r.id === s) && !loginExpired()) me = s;
-  else { localStorage.removeItem('me'); localStorage.removeItem('meAt'); }
+  savedMe = loginExpired() ? null : localStorage.getItem('me');
+  if (!savedMe) { localStorage.removeItem('me'); localStorage.removeItem('meAt'); }
 } catch (e) {}
 
 const state = { memMsg: null, tab: 'together', pin: null, openDay: {}, open: {}, lib: {}, cal: {}, nr: null, msg: '', msgSec: '', cfg: { code: null, cur: '', n1: '', n2: '' }, pdf: null, q: '',
-                login: { code: '', who: HOST_ID, pw: '', pw2: '', msg: '' } };
+                login: { code: '', who: HOST_ID, pw: '', pw2: '', msg: '', mode: '', busy: false, ready: false } };
 // 한 번 들어온 폰은 모임 코드와 마지막 이름을 기억해요 (다음부터는 이름·비밀번호만)
 try {
   const c = localStorage.getItem('code'), w = localStorage.getItem('who');
-  if (c) { state.login.code = c; state.login.known = true; }
-  if (roster.some(r => r.id === w)) state.login.who = w;
+  if (c) state.login.code = c;
+  if (w) state.login.who = w;
 } catch (e) {}
 // 같이 읽기에 고정되는 "지금 읽는 책": 주최자가 지정하면 그 책, 아니면 진행 중인 책 → 곧 시작할 책 → 가장 최근 책
 function currentRound() {
@@ -513,17 +586,28 @@ function render() {
 /* ---- 로그인: 휴대폰 번호 없이 "모임 코드 + 이름 + 내가 정한 비밀번호" ---- */
 function viewLogin() {
   const L = state.login, first = !passwords[L.who];
-  return `<div class="login">
-    <div class="muted">독서 모임 기록</div>
-    <h1>개 다음으로 좋은 건 책 뿐</h1>
-    <div class="dbl" style="margin:12px 0 0"></div>
-    <div class="form">
-      ${L.known
-        ? `<div class="muted">모임 코드는 이 폰에 저장돼 있어요. <button class="lnk" onclick="state.login.known=false;state.login.code='';state.login.msg='';render()">다른 코드로 들어가기</button></div>
-      <div class="fld">이름</div>`
-        : `<div class="fld" style="margin-top:0">모임 코드</div>
-      <input type="text" value="${esc(L.code)}" placeholder="주최자에게 받은 코드" autocapitalize="characters" oninput="state.login.code=this.value">
-      <div class="fld">이름</div>`}
+  const head = `<div class="login"><div class="muted">독서 모임 기록</div><h1>개 다음으로 좋은 건 책 뿐</h1><div class="dbl" style="margin:12px 0 0"></div><div class="form">`;
+  const foot = `</div></div>`, err = L.msg ? `<div class="err">${esc(L.msg)}</div>` : '';
+  if (L.busy) return head + `<div class="muted" style="margin-top:24px">불러오는 중…</div>` + foot;
+  if (L.mode === 'create') {
+    return head + `<div class="note" style="margin:0">${esc(nameOf0(HOST_ID))}(주최자)으로 새 모임을 만들어요. 모임 코드와 비밀번호를 정해 주세요.</div>
+      <div class="fld">모임 코드 <span class="muted">(영어·숫자·- 로 4~20자)</span></div>
+      <input type="text" value="${esc(L.code)}" autocapitalize="characters" oninput="state.login.code=this.value">
+      <div class="fld">주최자 비밀번호 (6자리 이상)</div>
+      <input type="password" value="${esc(L.pw)}" autocomplete="new-password" oninput="state.login.pw=this.value">
+      <div class="fld">비밀번호 한 번 더</div>
+      <input type="password" value="${esc(L.pw2)}" autocomplete="new-password" oninput="state.login.pw2=this.value" onkeydown="if(event.key==='Enter')makeGroup()">
+      ${err}<div style="margin-top:22px"><button class="btn dk full" onclick="makeGroup()">만들고 들어가기</button></div>
+      <div style="margin-top:14px"><button class="lnk" onclick="state.login.mode='';state.login.msg='';state.login.pw='';state.login.pw2='';render()">돌아가기</button></div>` + foot;
+  }
+  if (!L.ready) {
+    return head + `<div class="fld" style="margin-top:0">모임 코드</div>
+      <input type="text" value="${esc(L.code)}" placeholder="주최자에게 받은 코드" autocapitalize="characters" oninput="state.login.code=this.value" onkeydown="if(event.key==='Enter')checkCode()">
+      ${err}<div style="margin-top:22px"><button class="btn dk full" onclick="checkCode()">다음</button></div>
+      <div style="margin-top:14px"><button class="lnk" onclick="state.login.mode='create';state.login.msg='';state.login.code='';render()">새 모임 만들기 (주최자)</button></div>` + foot;
+  }
+  return head + `<div class="muted">모임 코드는 이 폰에 저장돼 있어요. <button class="lnk" onclick="otherCode()">다른 코드로 들어가기</button></div>
+      <div class="fld">이름</div>
       <select onchange="state.login.who=this.value; state.login.pw=''; state.login.pw2=''; state.login.msg=''; render()">
         ${roster.map(r => `<option value="${r.id}" ${r.id === L.who ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select>
       ${first ? `<div class="note" style="margin:16px 0 0">처음이에요. 이 모임에서 쓸 비밀번호를 직접 정해 주세요. (6자리 이상, 숫자도 돼요)</div>` : ''}
@@ -531,24 +615,70 @@ function viewLogin() {
       <input type="password" value="${esc(L.pw)}" autocomplete="${first ? 'new-password' : 'current-password'}" oninput="state.login.pw=this.value" onkeydown="if(event.key==='Enter')doLogin()">
       ${first ? `<div class="fld">비밀번호 한 번 더</div>
       <input type="password" value="${esc(L.pw2)}" autocomplete="new-password" oninput="state.login.pw2=this.value" onkeydown="if(event.key==='Enter')doLogin()">` : ''}
-      ${L.msg ? `<div class="err">${esc(L.msg)}</div>` : ''}
-      <div style="margin-top:22px"><button class="btn dk full" onclick="doLogin()">${first ? '비밀번호 정하고 들어가기' : '들어가기'}</button></div>
-    </div>
-  </div>`;
+      ${err}<div style="margin-top:22px"><button class="btn dk full" onclick="doLogin()">${first ? '비밀번호 정하고 들어가기' : '들어가기'}</button></div>` + foot;
 }
-function doLogin() {
-  const L = state.login, first = !passwords[L.who];
-  if (L.code.trim().toUpperCase() !== GROUP_CODE) { L.msg = L.known ? '모임 코드가 바뀌었어요. 새 코드를 넣어 주세요.' : '모임 코드가 맞지 않아요.'; L.known = false; L.code = ''; return render(); }
-  if (first) {
-    if (L.pw.length < 6) { L.msg = '비밀번호는 6자리 이상으로 정해 주세요.'; return render(); }
-    if (L.pw !== L.pw2) { L.msg = '비밀번호 두 칸이 서로 달라요.'; return render(); }
-    passwords[L.who] = L.pw;
-  } else if (passwords[L.who] !== L.pw) { L.msg = '비밀번호가 맞지 않아요.'; return render(); }
-  me = L.who; L.pw = ''; L.pw2 = ''; L.msg = ''; L.known = true; saveMe();
+const nameOf0 = id => (roster.find(x => x.id === id) || { name: '총총' }).name;
+const NET_ERR = '연결이 안 돼요. 인터넷을 확인하고 다시 해 주세요.';
+function enter(who) {
+  const L = state.login; me = who; L.pw = ''; L.pw2 = ''; L.msg = ''; L.mode = ''; saveMe();
   try { localStorage.setItem('code', GROUP_CODE); localStorage.setItem('who', me); } catch (e) {}
   state.tab = 'together'; render(); scrollToDay(rToday(curRound()));
 }
+async function checkCode() {
+  const L = state.login, c = L.code.trim();
+  if (!c) { L.msg = '모임 코드를 적어 주세요.'; return render(); }
+  L.busy = true; L.msg = ''; render();
+  try {
+    const ok = await loadGroup(c); L.busy = false;
+    if (ok) { L.ready = true; L.code = GROUP_CODE; if (!roster.some(r => r.id === L.who)) L.who = HOST_ID; } else L.msg = '모임 코드가 맞지 않아요.';
+  } catch (e) { L.busy = false; L.msg = NET_ERR; }
+  render();
+}
+async function makeGroup() {
+  const L = state.login, c = L.code.trim().toUpperCase();
+  if (!/^[A-Z0-9-]{4,20}$/.test(c)) { L.msg = '모임 코드는 영어, 숫자, - 로 4~20자로 해 주세요.'; return render(); }
+  if (L.pw.length < 6) { L.msg = '비밀번호는 6자리 이상으로 정해 주세요.'; return render(); }
+  if (L.pw !== L.pw2) { L.msg = '비밀번호 두 칸이 서로 달라요.'; return render(); }
+  L.busy = true; L.msg = ''; render();
+  try {
+    const ok = await createGroup(c, L.pw); L.busy = false;
+    if (!ok) { L.msg = '이미 쓰고 있는 코드예요. 다른 코드로 해 주세요.'; return render(); }
+    L.ready = true; enter(HOST_ID);
+  } catch (e) { L.busy = false; L.msg = NET_ERR; render(); }
+}
+function otherCode() {
+  detach(); gid = null; const L = state.login; L.ready = false; L.code = ''; L.msg = ''; L.pw = ''; L.pw2 = '';
+  try { localStorage.removeItem('code'); } catch (e) {}
+  render();
+}
+async function doLogin() {
+  const L = state.login, first = !passwords[L.who], who = L.who;
+  if (first) {
+    if (L.pw.length < 6) { L.msg = '비밀번호는 6자리 이상으로 정해 주세요.'; return render(); }
+    if (L.pw !== L.pw2) { L.msg = '비밀번호 두 칸이 서로 달라요.'; return render(); }
+  }
+  L.busy = true; render();
+  try {
+    if (first) { const rec = await makePw(L.pw); passwords[who] = rec; await P('meta/pw/' + who).set(rec); }
+    else if (!(await checkPw(L.pw, passwords[who]))) { L.busy = false; L.msg = '비밀번호가 맞지 않아요.'; return render(); }
+    L.busy = false; enter(who);
+  } catch (e) { L.busy = false; L.msg = NET_ERR; render(); }
+}
 function logout() { me = null; saveMe(); render(); }
+// 앱을 열 때: 기억해 둔 코드가 있으면 모임을 불러오고, 2시간 안의 로그인이면 바로 이어서 써요
+async function boot() {
+  const L = state.login;
+  if (!L.code) return render();
+  L.busy = true; render();
+  try {
+    const ok = await loadGroup(L.code); L.busy = false;
+    if (ok) {
+      L.ready = true; if (!roster.some(r => r.id === L.who)) L.who = HOST_ID;
+      if (savedMe && roster.some(r => r.id === savedMe)) { me = savedMe; state.tab = 'together'; }
+    } else { L.msg = '모임 코드가 바뀌었어요. 새 코드를 넣어 주세요.'; L.code = ''; try { localStorage.removeItem('code'); } catch (e) {} }
+  } catch (e) { L.busy = false; L.msg = NET_ERR; }
+  render(); if (me) scrollToDay(rToday(curRound()));
+}
 
 /* ---- 같이 보기: 사전 항목처럼 "제목 · 줄 · 글 (이름, «책», 분량)" ---- */
 function viewTogether() {
@@ -641,7 +771,7 @@ ${same
       <div class="plate">${plate}</div></div>
     <div class="sec"><div class="eh"><span>날짜별 기록</span><span class="r">${shortDate(rStart(r))} ~ ${shortDate(rEnd(r))}</span></div>
       <div class="grid">${head}${cells}</div>
-      <div class="fig">Fig. 2 &nbsp;점 하나가 한 사람 · 날짜를 누르면 아래에 나와요</div>
+      <div class="fig">날짜 클릭시 메모 보기 가능</div>
       ${sel ? calDay(r, sel) : ''}</div>${myNotes(r)}</div>`;
 }
 // 다 읽고 나면 별점과 한 줄 평을 남겨요. 남기면 다른 사람 평도 보여요
@@ -795,8 +925,7 @@ function memberTable() {
   }).join('');
   return `<div class="sec"><div class="eh">구성원별 기록</div>
     <div class="scroll"><table class="mx"><tr><th></th>${head}<th></th></tr>${body}</table></div>
-    <div class="legend">완독 · % = 읽은 비율 · – = 함께하지 않음<br>${asc.map((r, i) => `${i + 1} ${esc(r.title)} (${kindName(r)})`).join('<br>')}</div>
-    <div class="fig">Fig. 3 &nbsp;독서마다 함께한 사람들</div></div>`;
+    <div class="legend">완독 · % = 읽은 비율 · – = 함께하지 않음<br>${asc.map((r, i) => `${i + 1} ${esc(r.title)} (${kindName(r)})`).join('<br>')}</div></div>`;
 }
 
 /* ---- 책장: 독서마다 누가 함께 읽고 완독했는지 ---- */
@@ -951,7 +1080,7 @@ function createRound() {
     }
     r = { id: 'r' + Date.now(), kind: 'each', title: n.name.trim() || '각자 읽기', dates: dates.slice(), members: n.members.slice(), books };
   }
-  rounds.push(r); state.nr = null; state.msg = '';
+  rounds.push(r); saveRound(r); state.nr = null; state.msg = '';
   state.lib[r.id] = true; render();
 }
 
@@ -984,28 +1113,35 @@ function viewSettings() {
   html += `<div class="sec"><div class="eh"><span>내 계정</span><span class="r">${esc(nameOf(me))}${isHost() ? ' (주최자)' : ''}</span></div><button class="btn" onclick="logout()">로그아웃</button></div>${prototypeTools()}`;
   return html;
 }
-function prototypeTools() {
-  return `<div class="sec"><div class="eh">시안용 도구</div>
-    <div class="muted" style="margin-bottom:10px">로그인 없이 다른 사람 화면을 미리 보는 버튼이에요. 진짜 앱에는 없어요.</div>
-    <div class="chips">${roster.map(p => `<button class="chip ${p.id === me ? 'on' : ''}" onclick="me='${p.id}';saveMe();state.msg='';render()">${esc(p.name)}</button>`).join('')}</div></div>`;
-}
-function rename(id, v) { v = v.trim(); if (v && isHost()) roster.find(x => x.id === id).name = v; render(); }
-function resetPw(id) { if (isHost()) { delete passwords[id]; state.msgSec = 'members'; state.msg = nameOf(id) + '의 비밀번호를 지웠어요. 다음 입장 때 새로 정해요.'; render(); } }
-function setCode() {
+function prototypeTools() { return ''; }
+function rename(id, v) { v = v.trim(); if (v && isHost() && gid) { roster.find(x => x.id === id).name = v; P('meta/roster/' + id).set(v); } render(); }
+function resetPw(id) { if (isHost() && gid) { delete passwords[id]; P('meta/pw/' + id).remove(); state.msgSec = 'members'; state.msg = nameOf(id) + '의 비밀번호를 지웠어요. 다음 입장 때 새로 정해요.'; render(); } }
+async function setCode() {
   if (!isHost()) return;
   const v = (state.cfg.code === null ? GROUP_CODE : state.cfg.code).trim().toUpperCase();
   state.msgSec = 'code';
-  if (!/^[A-Z0-9-]{4,20}$/.test(v)) state.msg = '모임 코드는 영어, 숫자, - 로 4~20자로 해 주세요.';
-  else { GROUP_CODE = v; state.cfg.code = null; state.msg = '모임 코드를 ' + v + '(으)로 바꿨어요. 새로 로그인할 때부터 이 코드가 필요해요.'; }
+  if (!/^[A-Z0-9-]{4,20}$/.test(v)) { state.msg = '모임 코드는 영어, 숫자, - 로 4~20자로 해 주세요.'; return render(); }
+  if (v === GROUP_CODE) { state.cfg.code = null; state.msg = '지금 쓰는 코드예요.'; return render(); }
+  try {
+    const nid = await groupIdOf(v);
+    if ((await fdb.ref('g/' + nid).once('value')).exists()) { state.msg = '이미 쓰고 있는 코드예요. 다른 코드로 해 주세요.'; return render(); }
+    const cur = await P('').once('value'), oldRef = P('');
+    await fdb.ref('g/' + nid).set(cur.val());
+    detach(); await oldRef.remove(); gid = nid; GROUP_CODE = v; attach();
+    try { localStorage.setItem('code', v); } catch (e) {}
+    state.cfg.code = null; state.msg = '모임 코드를 ' + v + '(으)로 바꿨어요. 다른 사람은 새 코드를 넣어야 들어올 수 있어요.';
+  } catch (e) { state.msg = NET_ERR; }
   render();
 }
-function changeMyPw() {
+async function changeMyPw() {
   if (!isHost()) return;
   const c = state.cfg; state.msgSec = 'code';
-  if (passwords[HOST_ID] !== c.cur) state.msg = '지금 비밀번호가 맞지 않아요.';
-  else if (c.n1.length < 6) state.msg = '새 비밀번호는 6자리 이상으로 정해 주세요.';
-  else if (c.n1 !== c.n2) state.msg = '새 비밀번호 두 칸이 서로 달라요.';
-  else { passwords[HOST_ID] = c.n1; c.cur = c.n1 = c.n2 = ''; state.msg = '비밀번호를 바꿨어요. 다음 로그인부터 새 비밀번호를 써요.'; }
+  try {
+    if (!(await checkPw(c.cur, passwords[HOST_ID]))) state.msg = '지금 비밀번호가 맞지 않아요.';
+    else if (c.n1.length < 6) state.msg = '새 비밀번호는 6자리 이상으로 정해 주세요.';
+    else if (c.n1 !== c.n2) state.msg = '새 비밀번호 두 칸이 서로 달라요.';
+    else { const rec = await makePw(c.n1); passwords[HOST_ID] = rec; await P('meta/pw/' + HOST_ID).set(rec); c.cur = c.n1 = c.n2 = ''; state.msg = '비밀번호를 바꿨어요. 다음 로그인부터 새 비밀번호를 써요.'; }
+  } catch (e) { state.msg = NET_ERR; }
   render();
 }
 function copyInvite() {
@@ -1023,9 +1159,9 @@ function toggleMember(rid, id) {
   if (on && r.members.length === 1) { state.memMsg = { rid, t: '한 명은 있어야 해요.' }; return render(); }
   if (on) r.members = r.members.filter(x => x !== id);
   else { r.members = inRosterOrder(r.members.concat(id)); ensureBook(r, id); }
-  render();
+  saveRound(r); render();
 }
-function setMemberTitle(rid, id, v) { if (!isHost()) return; const r = roundById(rid); if (r && v.trim()) bookOf(r, id).title = v.trim(); render(); }
+function setMemberTitle(rid, id, v) { if (!isHost()) return; const r = roundById(rid); if (r && v.trim()) { bookOf(r, id).title = v.trim(); saveRound(r); } render(); }
 function memberEditor(r) {
   const same = r.kind === 'same', msg = state.memMsg && state.memMsg.rid === r.id ? `<div class="err">${esc(state.memMsg.t)}</div>` : '';
   return `<div class="fld">함께 읽는 사람 (${r.members.length}/6명)</div>` + roster.map(p => {
@@ -1035,7 +1171,7 @@ function memberEditor(r) {
     return h;
   }).join('') + `<div class="muted just" style="margin-top:10px">끄면 화면에서만 빠지고, 지금까지의 기록은 남아요. 다시 켜면 돌아와요.</div>` + msg;
 }
-render();
+boot();
 // 쓰는 중에도 시간이 되면 로그아웃 (30초마다, 그리고 앱으로 돌아올 때 확인)
 function checkExpiry() { if (me && loginExpired()) { me = null; saveMe(); state.login.msg = '시간이 지나서 로그아웃됐어요. 다시 들어와 주세요.'; render(); } }
 setInterval(checkExpiry, 30000);
