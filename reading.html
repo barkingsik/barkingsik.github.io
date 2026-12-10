@@ -80,6 +80,8 @@ input:focus,textarea:focus,select:focus{outline:none; border-bottom-color:var(--
     display:inline-flex; align-items:center; justify-content:center; font-size:12px; flex:none; line-height:1;}
 .av.on{background:var(--dark); border-color:var(--dark); color:#fff;}
 .av.me{outline:1px solid var(--rule); outline-offset:2px;}
+.av.ph{background-size:cover; background-position:center; background-repeat:no-repeat; opacity:.5;}
+.av.ph.on{opacity:1; border:2px solid var(--dark);}
 .plate{display:flex; flex-wrap:wrap; justify-content:center; gap:16px 18px; padding:6px 0;}
 .plate .it{text-align:center; font-size:12px; width:60px; line-height:1.5;}
 .plate .ov{width:54px; height:68px; border-radius:50%; border:1px solid var(--rule); margin:0 auto 6px; background:var(--paper2);}
@@ -389,6 +391,7 @@ function populate(v) {
   const meta = v.meta || {}, names = meta.roster || {};
   roster.splice(0, roster.length, ...ORDER.filter(id => names[id]).map(id => ({ id, name: names[id] })));
   Object.keys(passwords).forEach(k => delete passwords[k]); Object.assign(passwords, meta.pw || {});
+  Object.keys(avatars).forEach(k => delete avatars[k]); Object.assign(avatars, meta.avatars || {});
   rounds.splice(0, rounds.length, ...vals(v.rounds));
   rounds.forEach(r => {
     r.members = vals(r.members); r.dates = vals(r.dates);
@@ -551,7 +554,10 @@ const labelHtml = (p, r, d) => p === '❤️' ? esc(quoteFor(r, d)) : esc(p);
 const plainLabel = p => p === '❤️' ? '따라잡기' : p;
 // 다른 사람 메모는 내가 그날 읽기를 체크한 뒤에 열려요 (스포 방지)
 const canSee = (r, d, who) => who === me || !isMember(r, me) || db.getRecord(r.id, d, me).done;
-const avatar = (id, on) => `<span class="av ${on ? 'on' : ''} ${id === me ? 'me' : ''}">${esc(initial(id))}</span>`;
+const avatars = {};   // avatars[id] = 흑백으로 줄인 사진 (data URL)
+const avatar = (id, on) => avatars[id]
+  ? `<span class="av ph ${on ? 'on' : ''} ${id === me ? 'me' : ''}" style="background-image:url('${avatars[id]}')"></span>`
+  : `<span class="av ${on ? 'on' : ''} ${id === me ? 'me' : ''}">${esc(initial(id))}</span>`;
 const isHost = () => me === HOST_ID;
 
 function go(tab) {
@@ -1099,7 +1105,7 @@ function createRound() {
 function viewSettings() {
   if (!isHost()) {
     return `<div class="note">설정은 주최자(${esc(nameOf(HOST_ID))})만 바꿀 수 있어요. 이름 바꾸기, 새 독서 만들기가 필요하면 ${esc(nameOf(HOST_ID))}에게 말해 주세요.</div>
-      <div class="sec"><div class="eh"><span>내 계정</span><span class="r">${esc(nameOf(me))}${isHost() ? ' (주최자)' : ''}</span></div><button class="btn" onclick="logout()">로그아웃</button></div>
+      <div class="sec"><div class="eh"><span>내 계정</span><span class="r">${esc(nameOf(me))}${isHost() ? ' (주최자)' : ''}</span></div>${photoRow()}<button class="btn" onclick="logout()">로그아웃</button></div>
       ${prototypeTools()}`;
   }
   let html = `<div class="sec"><div class="eh">모임 멤버 <span class="r">최대 6명</span></div>
@@ -1121,9 +1127,29 @@ function viewSettings() {
     <div style="margin-top:10px"><button class="btn sm" onclick="changeMyPw()">비밀번호 바꾸기</button></div>
     ${state.msg && state.msgSec === 'code' ? `<div class="err">${esc(state.msg)}</div>` : ''}</div>`;
 
-  html += `<div class="sec"><div class="eh"><span>내 계정</span><span class="r">${esc(nameOf(me))}${isHost() ? ' (주최자)' : ''}</span></div><button class="btn" onclick="logout()">로그아웃</button></div>${prototypeTools()}`;
+  html += `<div class="sec"><div class="eh"><span>내 계정</span><span class="r">${esc(nameOf(me))}${isHost() ? ' (주최자)' : ''}</span></div>${photoRow()}<button class="btn" onclick="logout()">로그아웃</button></div>${prototypeTools()}`;
   return html;
 }
+// 내 사진: 어떤 사진이든 흑백으로 바꾸고 작게 줄여서(84x108) 저장해요
+function pickAvatar(input) {
+  const f = input.files && input.files[0]; input.value = ''; if (!f || !gid || !me) return;
+  const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = () => {
+    const W = 84, H = 108, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d'), sc = Math.max(W / img.width, H / img.height), w = img.width * sc, h = img.height * sc;
+    x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+    const d = x.getImageData(0, 0, W, H), a = d.data;
+    for (let i = 0; i < a.length; i += 4) { const g = Math.round(a[i] * 0.299 + a[i + 1] * 0.587 + a[i + 2] * 0.114); a[i] = a[i + 1] = a[i + 2] = g; }
+    x.putImageData(d, 0, 0); URL.revokeObjectURL(url);
+    const data = c.toDataURL('image/jpeg', 0.72); avatars[me] = data; P('meta/avatars/' + me).set(data); render();
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); state.msgSec = 'photo'; state.msg = '이 사진은 열 수 없어요. 다른 사진으로 해 주세요.'; render(); };
+  img.src = url;
+}
+function clearAvatar() { if (!me || !gid) return; delete avatars[me]; P('meta/avatars/' + me).remove(); render(); }
+const photoRow = () => `<div class="srow" style="margin-bottom:10px">${avatar(me, true)}<span class="grow muted">내 사진 (흑백으로 바뀌어요)</span>
+  <label class="btn sm" style="cursor:pointer">${avatars[me] ? '사진 바꾸기' : '사진 올리기'}<input type="file" accept="image/*" style="display:none" onchange="pickAvatar(this)"></label>
+  ${avatars[me] ? '<button class="btn sm" style="margin-left:8px" onclick="clearAvatar()">지우기</button>' : ''}</div>${state.msgSec === 'photo' && state.msg ? `<div class="err">${esc(state.msg)}</div>` : ''}`;
 function prototypeTools() { return ''; }
 function rename(id, v) { v = v.trim(); if (v && isHost() && gid) { roster.find(x => x.id === id).name = v; P('meta/roster/' + id).set(v); } render(); }
 function resetPw(id) { if (isHost() && gid) { delete passwords[id]; P('meta/pw/' + id).remove(); state.msgSec = 'members'; state.msg = nameOf(id) + '의 비밀번호를 지웠어요. 다음 입장 때 새로 정해요.'; render(); } }
