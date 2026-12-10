@@ -150,6 +150,10 @@ b.hit{font-weight:900; text-decoration:underline;}
   font-family:'Noto Serif KR','AppleMyungjo','Nanum Myeongjo',serif; font-weight:600; font-size:15px; line-height:1.9; letter-spacing:-.01em;}
 .pdfstage h1{font-size:30px; font-weight:900; margin:0 0 6px; letter-spacing:-.03em; line-height:1.4;}
 .pdfstage .meta{font-size:13px; color:#55564f; border-top:3px double #55564f; padding-top:8px; margin-bottom:22px; line-height:1.7;}
+.pdfstage .rvw{margin:-8px 0 20px; padding:10px 0 4px; border-top:1px solid #c6c7c0;}
+.pdfstage .rvw .st{display:flex; gap:3px; align-items:center; margin-bottom:5px; color:#141414;}
+.pdfstage .rvw .st b{font-size:12.5px; font-weight:600; margin-left:8px; color:#55564f;}
+.pdfstage .rvw .ln{font-size:15px; line-height:1.6;}
 .pdfstage .item{padding:13px 0 14px; border-top:1px solid #c6c7c0;}
 .pdfstage .item.first{border-top:1px solid #55564f;}
 .pdfstage .ih{display:flex; justify-content:space-between; font-size:15px; margin-bottom:4px;}
@@ -802,8 +806,8 @@ function reviewSec(r) {
   }
   return `<div class="sec"><div class="eh"><span>별점 · 한 줄 평</span>${head}</div>${body}</div>`;
 }
-function setStars(rid, n) { const cur = db.getReview(rid, me).stars; db.setReview(rid, me, { stars: cur === n ? 0 : n }); render(); }
-function setLine(rid, t) { db.setReview(rid, me, { line: t }); }
+function setStars(rid, n) { pdfStale(); const cur = db.getReview(rid, me).stars; db.setReview(rid, me, { stars: cur === n ? 0 : n }); render(); }
+function setLine(rid, t) { pdfStale(); db.setReview(rid, me, { line: t }); }
 // 책장 맨 위 검색: 내가 쓴 글에서 찾아요
 function hl(s, q) {
   const l = s.toLowerCase(), k = q.toLowerCase(); let o = '', i = 0, j;
@@ -855,10 +859,11 @@ async function makePdf(rid) {
     if (!window.jspdf) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
     const r = roundById(rid), bk = bookOf(r, me), author = r.kind === 'same' ? (bk.author || '') : '';
     const notes = r.dates.filter(d => db.getRecord(r.id, d, me).memo.trim() !== '');
-    const title = r.kind === 'same' ? r.title : r.title + ' · ' + bk.title;
+    const title = r.kind === 'same' ? r.title : r.title + ' · ' + bk.title, rv = db.getReview(r.id, me);
     const stage = document.createElement('div'); stage.className = 'pdfstage';
     stage.innerHTML = `<div class="head"><h1>${esc(title)}</h1>
       <div class="meta">${author ? esc(author) + ' · ' : ''}${esc(nameOf(me))}의 기록 · ${shortDate(rStart(r))} ~ ${shortDate(rEnd(r))} · ${notes.length}개</div></div>` +
+      (rv.stars || rv.line ? `<div class="rvw">${rv.stars ? `<div class="st">${[1, 2, 3, 4, 5].map(n => starSvg(n <= rv.stars, 18)).join('')}<b>${rv.stars} / 5</b></div>` : ''}${rv.line ? `<div class="ln">${esc(rv.line)}</div>` : ''}</div>` : '') +
       notes.map((d, i) => `<div class="item ${i ? '' : 'first'}"><div class="ih"><span>${esc(plainLabel(labelOf(r, d, me)))}</span><span>${dateLabel(d)}</span></div><div class="body">${esc(db.getRecord(r.id, d, me).memo)}</div></div>`).join('');
     document.body.appendChild(stage);
     try {
