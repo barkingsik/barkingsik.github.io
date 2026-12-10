@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ebece7">
+<title>같이 읽기</title>
+<!-- 본명조(Noto Serif KR, OFL 무료 글꼴): 글꼴 파일을 따로 올릴 필요 없이 인터넷에서 바로 불러와요 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-kr@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-kr@5/900.css">
+<style>
+/* =====================================================================
+   책 지면처럼: 회색빛 종이, 본명조 굵은 글씨, 항목 제목 아래 가는 줄,
+   양쪽 맞춤 글, 넉넉한 여백. 검정은 글씨에만 쓰고 줄과 면은 회색이에요.
+   ===================================================================== */
+:root{
+  --paper:#ebece7; --paper2:#f4f5f1; --ink:#141414; --sub:#6c6d68;
+  --rule:#55564f;   /* 가는 줄 */
+  --hair:#c6c7c0;   /* 더 연한 줄 */
+  --dark:#5d5e58;   /* 채워진 면 */
+  /* 망점: 점이 클수록 짙어요 */
+  --ht1:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='4' height='4'><circle cx='2' cy='2' r='.7' fill='%236c6d68'/></svg>");
+  --ht2:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='4' height='4'><circle cx='2' cy='2' r='1.1' fill='%236c6d68'/></svg>");
+  --ht3:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='4' height='4'><circle cx='2' cy='2' r='1.55' fill='%235d5e58'/></svg>");
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+body{margin:0; background:var(--paper); color:var(--ink);
+     font-family:'Noto Serif KR','AppleMyungjo','Nanum Myeongjo',serif; font-weight:600;
+     font-size:15px; line-height:1.85; letter-spacing:-.01em; font-synthesis:none;}
+body::before{content:""; position:fixed; left:0; top:0; bottom:0; width:24px; pointer-events:none; z-index:1;
+     background:linear-gradient(90deg, rgba(60,62,50,.09), rgba(60,62,50,0));}   /* 책 안쪽 접힌 그림자 */
+button,input,select,textarea{font-family:inherit; font-weight:inherit; font-size:inherit; color:inherit; letter-spacing:inherit;}
+button{cursor:pointer;}
+b,strong{font-weight:inherit;}
+.app{max-width:480px; margin:0 auto; padding:0 24px 104px 28px;}
+svg{vertical-align:middle;}
+
+/* 쪽 위쪽 */
+.run{display:flex; justify-content:space-between; align-items:baseline; padding-top:20px; font-size:12px; color:var(--sub); line-height:1.6;}
+.lnk{border:none; background:none; padding:0; text-decoration:underline; color:inherit; font-size:inherit; line-height:inherit;}
+.title{display:block; font-size:26px; line-height:1.35; margin:8px 0 12px; background:none; border:none; padding:0; text-align:left; letter-spacing:-.03em; font-weight:900;}
+.dbl{border-top:3px double var(--rule); margin-bottom:34px;}
+
+/* 항목: 제목 → 줄 → 글 */
+.sec{margin:0 0 44px;}
+.eh{display:flex; justify-content:space-between; align-items:baseline; gap:10px; font-size:16px;
+    padding-bottom:4px; border-bottom:1px solid var(--rule); margin-bottom:16px;}
+.eh .r{font-size:12px; color:var(--sub);}
+.muted{color:var(--sub); font-size:12.5px; line-height:1.7;}
+.just{text-align:justify; overflow-wrap:anywhere;}
+.fig{font-style:normal; font-size:12px; color:var(--sub); text-align:right; margin-top:12px;}
+.note{border-top:1px solid var(--rule); border-bottom:1px solid var(--rule); padding:10px 2px; margin:0 0 32px; font-size:13.5px; text-align:justify; line-height:1.75;}
+
+/* 버튼, 입력칸 */
+.btn{border:none; border-top:1px solid var(--rule); border-bottom:1px solid var(--rule); background:none; padding:9px 4px; border-radius:0; line-height:1.5; text-align:center;}
+.btn:active{background:rgba(60,62,50,.07);}
+.btn.dk{border-top:3px double var(--rule); border-bottom:3px double var(--rule); padding:7px 4px;}
+.btn:disabled{color:var(--sub); cursor:default;}
+.btn.sm{border:none; padding:0; font-size:12.5px; text-decoration:underline; text-underline-offset:3px;}
+.row .btn{padding:9px 18px;}
+.btn.full{display:block; width:100%; padding:15px 4px; font-size:17px;}
+.btn.dk.full{padding:13px 4px;}
+input[type=text],input[type=password],input[type=number],input[type=date],select,textarea{
+  width:100%; border:none; border-bottom:1px solid var(--rule); background:none; border-radius:0; padding:7px 0; display:block; line-height:1.6; appearance:none; -webkit-appearance:none;}
+textarea{min-height:140px; resize:vertical; line-height:27px; padding:0; background:repeating-linear-gradient(transparent 0, transparent 26px, var(--hair) 26px, var(--hair) 27px) local; border-bottom:1px solid var(--hair);}
+input:focus,textarea:focus,select:focus{outline:none; border-bottom-color:var(--ink);}
+.fld{margin:16px 0 4px; font-size:12px; color:var(--sub);}
+.row{display:flex; align-items:center; gap:10px;}
+.two{display:flex; gap:10px;}
+.two > div{flex:1; min-width:0;}
+.two > div:first-child{flex:1.8;}
+.seg{display:flex; gap:22px;}
+.seg .btn{flex:none; border:none; padding:2px 0; color:var(--sub);}
+.seg .btn.dk{color:var(--ink); border:none; border-bottom:3px double var(--rule); padding:2px 0;}
+.badge{font-size:12px; color:var(--sub); white-space:nowrap; line-height:1.7; display:inline-block;}
+.badge.on{color:var(--ink); text-decoration:underline; text-underline-offset:4px;}
+
+/* 타원 틀 + 망점 (첫 번째 사진의 도판처럼) */
+.av{width:28px; height:36px; border-radius:50%; border:1px solid var(--rule); background:var(--paper2) var(--ht1);
+    display:inline-flex; align-items:center; justify-content:center; font-size:12px; flex:none; line-height:1;}
+.av.on{background:var(--dark); border-color:var(--dark); color:#fff;}
+.av.me{outline:1px solid var(--rule); outline-offset:2px;}
+.plate{display:flex; flex-wrap:wrap; justify-content:center; gap:16px 18px; padding:6px 0;}
+.plate .it{text-align:center; font-size:12px; width:60px; line-height:1.5;}
+.plate .ov{width:54px; height:68px; border-radius:50%; border:1px solid var(--rule); margin:0 auto 6px; background:var(--paper2);}
+.plate .ov.p1{background:var(--paper2) var(--ht1);} .plate .ov.p2{background:var(--paper2) var(--ht2);}
+.plate .ov.p3{background:var(--paper2) var(--ht3);} .plate .ov.p4{background:var(--dark); border-color:var(--dark);}
+.plate .ct{color:var(--sub); font-size:11px;}
+.bar{height:5px; border-top:1px solid var(--hair); margin:14px 0 8px; position:relative;}
+.bar > div{position:absolute; left:0; top:-2px; height:3px; background:var(--dark);}
+
+/* 오늘 */
+.daynav button{border:none; background:none; font-size:22px; padding:0 8px; color:var(--sub); line-height:1;}
+.big{font-size:54px; line-height:1.2; letter-spacing:-.05em; margin:4px 0 2px; display:flex; align-items:center; gap:10px;}
+.readers{display:flex; flex-wrap:wrap; gap:12px 14px; margin:4px 0 12px;}
+.readers .p{display:flex; flex-direction:column; align-items:center; gap:3px; font-size:11px; color:var(--sub); line-height:1.4;}
+
+/* 같이 보기 */
+.prow{display:flex; align-items:center; gap:12px; padding:9px 0; cursor:pointer;}
+.prow + .prow, .pbody + .prow{border-top:1px dotted var(--sub);}
+.pcol{flex:1; min-width:0; line-height:1.55;}
+.pl1{font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.pl1 .sub{color:var(--sub); font-size:11.5px; margin-left:6px;}
+.ppre{font-size:12.5px; color:var(--sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.pck{width:14px; text-align:center; flex:none;}
+.pbody{margin:2px 0 14px 40px;}
+.pbody.own{margin:6px 0 18px 0;}
+.memo{white-space:pre-wrap; text-align:justify; overflow-wrap:anywhere; line-height:1.9; font-size:14.5px;}
+.cite{color:var(--sub); font-size:12.5px; white-space:normal;}
+.like{margin-top:6px; font-size:12px;}
+.comments{margin-top:14px; padding-top:10px; border-top:1px solid var(--hair);}
+.cm{font-size:13.5px; margin:4px 0; text-align:justify; line-height:1.75;}
+.cm .who{margin-right:6px; color:var(--sub);}
+.cmform{display:flex; gap:8px; margin-top:10px; align-items:stretch;}
+.cmform .btn{white-space:nowrap;}
+
+/* 진도 */
+.grid{display:grid; grid-template-columns:repeat(7,1fr); border-top:1px solid var(--rule);}
+.gh{text-align:center; font-size:11px; color:var(--sub); padding:3px 0; border-bottom:1px solid var(--rule); line-height:1.6;}
+.cell{border:none; border-bottom:1px solid var(--hair); background:none; text-align:center; padding:4px 0 6px; min-height:62px; font-size:11px; color:var(--ink); line-height:1.45;}
+.cell.empty{cursor:default;}
+.cell.today{border-bottom:3px double var(--rule);}
+.cell.sel .d{text-decoration:underline; text-underline-offset:4px;}
+.cell .d{font-size:13px;}
+.cell .l{color:var(--sub); font-size:10px; white-space:nowrap; overflow:hidden; margin-bottom:3px; min-height:14px;}
+.cell .dots{display:flex; gap:2px; justify-content:center; flex-wrap:wrap; padding:0 3px;}
+.dot{width:5px; height:5px; border-radius:50%; border:1px solid var(--sub); display:inline-block;}
+.dot.on{background:var(--dark); border-color:var(--dark);}
+
+/* 책장: 제목만 줄지어 나오고, 누르면 펼쳐져요 */
+.shelf{margin:0;}
+.bh{display:flex; align-items:baseline; gap:12px; width:100%; border:none; background:none; border-bottom:1px solid var(--hair); padding:7px 0; text-align:left; line-height:1.5;}
+.bh .bt .mk{display:inline-block; width:5px; height:5px; border-radius:50%; background:var(--dark); margin:0 0 3px 7px; vertical-align:middle;}
+.bh .sr{font-size:12.5px; color:var(--sub); margin-right:8px; white-space:nowrap;}
+.star{border:none; background:none; padding:0 0 0 3px; font-size:19px; line-height:1.2; color:var(--ink); cursor:pointer;}
+.rv{padding:9px 0; border-top:1px dotted var(--sub);}
+.rv .n{font-size:14px; margin-right:8px;} .rv .s{font-size:13px;} .rv .l{font-size:14px; line-height:1.7; margin-top:2px;}
+b.hit{font-weight:900; text-decoration:underline;}
+.bh .bt.q{white-space:normal; font-size:13.5px; line-height:1.55; padding-right:6px;}
+.bh .no{font-size:13px; color:var(--sub); width:18px; flex:none;}
+.bh .bt{flex:1; min-width:0; font-size:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.bh .car{font-size:12px; color:var(--sub); width:12px; text-align:right; flex:none;}
+.bd{padding:20px 0 6px 0; border-bottom:1px solid var(--hair);}
+.bd .sec{margin:0 0 38px;}
+/* 내가 쓴 글 PDF: 화면 밖에서 흰 종이 모양으로 그린 뒤 사진처럼 찍어서 PDF로 만들어요 */
+.pdfstage{position:fixed; left:-10000px; top:0; width:794px; padding:56px; box-sizing:border-box; background:#fff; color:#141414;
+  font-family:'Noto Serif KR','AppleMyungjo','Nanum Myeongjo',serif; font-weight:600; font-size:15px; line-height:1.9; letter-spacing:-.01em;}
+.pdfstage h1{font-size:30px; font-weight:900; margin:0 0 6px; letter-spacing:-.03em; line-height:1.4;}
+.pdfstage .meta{font-size:13px; color:#55564f; border-top:3px double #55564f; padding-top:8px; margin-bottom:22px; line-height:1.7;}
+.pdfstage .item{padding:13px 0 14px; border-top:1px solid #c6c7c0;}
+.pdfstage .item.first{border-top:1px solid #55564f;}
+.pdfstage .ih{display:flex; justify-content:space-between; font-size:15px; margin-bottom:4px;}
+.pdfstage .ih span:last-child{font-size:12.5px; color:#6c6d68;}
+.pdfstage .body{white-space:pre-wrap; text-align:justify; overflow-wrap:anywhere;}
+.mine{padding:12px 0;}
+.mine + .mine{border-top:1px dotted var(--sub);}
+.mine .mh{display:flex; justify-content:space-between; align-items:baseline; font-size:14.5px; margin-bottom:6px;}
+.mine .mh .r{color:var(--sub); font-size:12px;}
+.bd.day{padding:4px 0 14px 0;}
+.kv{display:flex; gap:12px; margin:0 0 10px; font-size:14px; line-height:1.7;}
+.kv .k{width:62px; flex:none; color:var(--sub); font-size:12.5px;}
+.kv .v{flex:1; min-width:0; text-align:justify; overflow-wrap:anywhere;}
+.mrow{display:flex; align-items:center; gap:10px; margin:8px 0;}
+.mrow .nmw{width:84px; flex:none; line-height:1.4; font-size:13.5px; overflow:hidden;}
+.mrow .nmw .t{display:block; font-size:11px; color:var(--sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.mrow .st{font-size:12px; color:var(--sub); width:70px; text-align:right; white-space:nowrap; flex:none;}
+.mrow .st.fin{color:var(--ink);}
+.mrow .bar{flex:1; margin:0; height:8px;}
+.scroll{overflow-x:auto;}
+table.mx{border-collapse:collapse; width:100%; border-bottom:2px solid var(--rule); font-size:13px;}
+table.mx th{font-weight:600; color:var(--sub); font-size:11px; padding:6px 4px; border-bottom:1px solid var(--rule); white-space:nowrap;}
+table.mx td{padding:7px 4px; text-align:center; white-space:nowrap;}
+table.mx td.nm{text-align:left;}
+table.mx td.part{color:var(--sub);}
+table.mx td.na{color:var(--hair);}
+table.mx td.sum{color:var(--sub); font-size:12px; text-align:right;}
+.legend{font-size:11.5px; color:var(--sub); line-height:1.8; margin-top:10px;}
+
+/* 설정 */
+.srow{display:flex; align-items:center; gap:10px; margin:10px 0;}
+.srow input{flex:1;}
+.srow .grow{flex:1;}
+.sub-in{margin:0 0 14px 0; padding:8px 0 0 14px; border-left:1px solid var(--rule); display:flex; gap:14px;}
+.sub-in > div:first-child{flex:1; min-width:0;}
+.sub-in > div:last-child{width:64px;}
+.sub-in .fld{margin:0 0 0;}
+.sub-in input{border-bottom:1px solid var(--rule);}
+.tog{width:22px; height:22px; border:1px solid var(--rule); border-radius:50%; background:none; padding:0; display:inline-flex; align-items:center; justify-content:center; color:#fff; flex:none;}
+.tog.on{background:var(--dark); border-color:var(--dark);}
+.srow{border-bottom:1px dotted var(--hair); padding-bottom:8px;}
+.chips{display:flex; flex-wrap:wrap; gap:4px 18px;}
+.chip{border:none; background:none; padding:0; font-size:13px; line-height:1.8; color:var(--sub);}
+.chip.on{color:var(--ink); text-decoration:underline; text-underline-offset:4px;}
+
+/* 로그인 */
+.login{padding-top:60px; text-align:center;}
+.login h1{font-size:36px; font-weight:900; margin:12px 0 4px; letter-spacing:-.04em;}
+.login .form{text-align:left; margin-top:30px;}
+.login .hint{margin-top:30px; border-top:1px solid var(--rule); border-bottom:1px solid var(--rule); padding:12px 2px; font-size:12.5px; color:var(--sub); text-align:left; line-height:1.8;}
+.err{font-size:13.5px; margin-top:14px; border-top:1px solid var(--rule); padding-top:8px; text-align:left;}
+
+/* 아래 탭 */
+nav{position:fixed; bottom:0; left:0; right:0; background:var(--paper); border-top:1px solid var(--rule); padding-bottom:env(safe-area-inset-bottom); z-index:5;}
+nav .in{max-width:480px; margin:0 auto; display:flex;}
+nav button{flex:1; padding-left:0; padding-right:0; border:none; background:none; padding:12px 0 13px; font-size:13px; color:var(--sub); position:relative; line-height:1.5;}
+nav button.on{color:var(--ink);}
+nav button.on::before{content:""; position:absolute; left:0; right:0; top:-1px; border-top:3px solid var(--dark);}
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="chrome">
+    <div class="run"><span id="runLeft"></span></div>
+    <button class="title" id="roundTitle"></button>
+    <div class="dbl"></div>
+  </div>
+  <main id="screen"></main>
+</div>
+<nav id="navwrap"><div class="in" id="nav"></div></nav>
+
+<script>
+/* =====================================================================
+   1. 작은 그림, 날짜 도우미
+   ===================================================================== */
+const SVG_CHECK = '<svg width="12" height="10" viewBox="0 0 12 10"><path d="M1 5.5l3.3 3.2L11 1.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
+const SVG_HEART = '<svg width="15" height="13" viewBox="0 0 16 14"><path d="M8 13S1 8.6 1 4.6C1 2.4 2.6 1 4.4 1c1.4 0 2.7.8 3.6 2.1C8.9 1.8 10.2 1 11.6 1 13.4 1 15 2.4 15 4.6 15 8.6 8 13 8 13z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>';
+
+function todayString() {
+  const t = new Date();
+  return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+}
+const REAL_TODAY = todayString();
+function parts(s) { return s.split('-').map(Number); }
+function addDays(s, n) { const [y, m, d] = parts(s); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); }
+function weekday(s) { const [y, m, d] = parts(s); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); }
+function dateLabel(s) { const [, m, d] = parts(s); return m + '월 ' + d + '일 ' + '일월화수목금토'[weekday(s)]; }
+function shortDate(s) { const [, m, d] = parts(s); return m + '/' + d; }
+
+/* =====================================================================
+   2. 모임 정보
+   - 주최자는 총총으로 정해져 있어요. 설정은 총총만 바꿔요.
+   - 멤버 칸은 최대 6개예요.
+   - "독서"(회차)마다 참여하는 사람이 달라요.
+     · 같은 책: 모두가 한 권을 같이 읽어요.
+     · 각자 다른 책: 기간만 같고, 사람마다 읽는 책이 달라요.
+   ===================================================================== */
+let GROUP_CODE = 'READ-4821';   // 주최자(총총)가 설정에서 바꿀 수 있어요
+const HOST_ID = 'm2';   // 총총 (고정)
+const roster = [
+  { id: 'm2', name: '총총' }, { id: 'm1', name: '에몽' }, { id: 'm3', name: '멤버3' },
+  { id: 'm4', name: '멤버4' }, { id: 'm5', name: '멤버5' }, { id: 'm6', name: '멤버6' }
+];
+const passwords = { m2: '123456' };   // 시안용. 진짜 앱에서는 Firebase가 안전하게 맡아요.
+
+// 읽기 계획 만들기: 토요일은 ❤️ 따라잡기 날, 나머지 날에 장을 고르게 나눠요
+function makePlan(start, days, total) {
+  const dates = [...Array(days)].map((_, i) => addDays(start, i));
+  const isHeart = (d, i) => weekday(d) === 6 && i < days - 1;
+  const readDays = dates.filter((d, i) => !isHeart(d, i)).length;
+  let k = 0, prev = 0;
+  return dates.map((d, i) => {
+    if (isHeart(d, i)) return [d, '❤️'];
+    k++;
+    const end = Math.max(Math.round(k * total / readDays), prev), s = prev + 1;
+    prev = end;
+    let label = s >= end ? end + '장' : s + '~' + end + '장';
+    if (k === readDays) label += ' 완독';
+    return [d, label];
+  });
+}
+const mkBook = (title, author, start, days, chapters) => ({ title, author, chapters, plan: makePlan(start, days, chapters) });
+const inRosterOrder = ids => roster.map(r => r.id).filter(id => ids.includes(id));
+
+const bookJKB = { title: 'Just Keep Buying', author: 'Nick Maggiulli', chapters: 21, plan: [
+  ['2026-11-15','1장'], ['2026-11-16','2장'], ['2026-11-17','3장'], ['2026-11-18','4장'],
+  ['2026-11-19','5장'], ['2026-11-20','6장'], ['2026-11-21','❤️'],  ['2026-11-22','7장'],
+  ['2026-11-23','8장'], ['2026-11-24','9장'], ['2026-11-25','10장'], ['2026-11-26','11장-1'],
+  ['2026-11-27','11장-2'], ['2026-11-28','❤️'], ['2026-11-29','12장'], ['2026-11-30','13장'],
+  ['2026-12-01','14장'], ['2026-12-02','15장'], ['2026-12-03','16장'], ['2026-12-04','17장'],
+  ['2026-12-05','❤️'],  ['2026-12-06','18장-1'], ['2026-12-07','18장-2'], ['2026-12-08','19장-1'],
+  ['2026-12-09','19장-2'], ['2026-12-10','20장'], ['2026-12-11','21장 완독']
+] };
+const sameBooks = (ids, book) => Object.fromEntries(ids.map(id => [id, book]));
+
+const rounds = [
+  { id: 'r1', kind: 'same', title: bookJKB.title, dates: bookJKB.plan.map(p => p[0]),
+    members: ['m2', 'm1', 'm3', 'm4', 'm5'], books: sameBooks(['m2', 'm1', 'm3', 'm4', 'm5'], bookJKB) }
+];
+
+/* =====================================================================
+   3. 시안용 예시 기록 (총총·에몽은 노션 진도표 일부, 나머지는 모양 확인용 임시 데이터)
+   ===================================================================== */
+const SEED_MEMO = {
+  '2026-11-15': {
+    m1: '• 각자의 재정에따라 집중 대상 다름\n• 나이가 들면 저축에서 투자로',
+    m2: '• 그냥 계속 하는 것의 법칙은 모든 곳에 해당되는 것 같다. 가장 단순하게 성공할 수 있는 방법.\n• 젊은 생에는 저축이 중요, 후반생에는 투자가 압도적으로 중요.'
+  },
+  '2026-11-17': {
+    m1: '• 지출 줄이기보다 소득 늘리기에 집중\n• 부를 축적하려면 인적자본 → 금융자산 전환',
+    m2: '• 인적자본(시간,가르치기)을 금융자산(수익창출자산)으로 전환하기\n• 지출 줄이기는 한계가 있지만 소득 늘리기는 한계가 없다'
+  },
+  '2026-11-20': {
+    m1: '• 어떤 종류의 빚이든 재정관리를 위한 수단이 될 수 있음',
+    m2: '• 빚은 미래의 기대수익을 염두했을 때 오히려 기회일 수 있다. 빚을 마음의 짐으로 생각하는 것에서 벗어나자'
+  },
+  '2026-12-05': { m1: '얼마 안남았당. 뿌듯하다 뿌듯해 !', m2: '고지가 보인다 보여' },
+  '2026-12-07': {
+    m1: '• 매도 수량을 결정할 때는 ‘후회 최소화’ 프레임워크를 사용\n• 편중된 포시젼을 갖고있다면 감당 가능한 기준 정하기. 그에 따라 매도하기.\n• 자산 매도는 원하는 것을 얻기 위한 하나의 방법.',
+    m2: '-'
+  },
+  '2026-12-10': {
+    m1: '• 부자의 정답은 없다. 상대적인 개념이기 때문이다\n• 내 자산은 누가봐도 부자라고 생각이 들지 않겠지만 부자처럼 행동 하려고 노력중. 항상 부자라면 이렇게 하겠지 부자라면 어떻게 할까 생각을 많이함. 그렇게 행동하다보면 진짜 부자가 된 것 같음(?)',
+    m2: '• 사실 나는 이 파트는 공감은 안감. 하지만 이 글을 통해서 부자의 기준을 좀 더 자세히 정해볼 필요가 있다고 생각함.\n• 현재 떠오르는 부자의 기준\n  1. 미래에 노후 대비가 되어있는 것. 아직 모호하기 때문에 나는 부자는 아닌 것 같음.\n  2. 내가 부담을 느끼지 않고 충분히 효과적인 금액을 도움이 필요한 존재를 위해 활용할 수 있을 때. 사회적 변화를 만들어낼 수 있는 정도일때.'
+  },
+  '2026-12-11': { m2: '• 시간이 가장 중요하다.' }
+};
+const SEED_COMMENTS = {
+  'r1|2026-11-20': [ {who:'m1', text:'이번편은 잘 안읽힌다ㅠㅜ 다시 체크하기'}, {who:'m2', text:'화이팅!'} ],
+  'r1|2026-12-07': [ {who:'m1', text:'나의 마소…ㅠㅠ'}, {who:'m2', text:'후회프레임이랍시고 1주 남겼던 나 ㅋㅋㅋㅋㅋ 더 배아픔 ㅋㅋ'} ],
+  'r1|2026-12-10': [ {who:'m1', text:'미리 부자!! 중요한거 같아.'} ],
+  'r1|2026-12-11': [ {who:'m2', text:'끝!!!!!'} ]
+};
+const SEED_MISSED = {   // 읽지 못한 날 (시안용)
+  m3: ['2026-11-22', '2026-12-11'],
+  m4: ['2026-12-09', '2026-12-10', '2026-12-11'],
+  m5: ['2026-12-03', '2026-12-10', '2026-12-11']
+};
+
+/* =====================================================================
+   4. 데이터 창고 (db)
+   지금은 변수에만 저장해요. 새로고침하면 사라져요.
+   ★ 나중에 Firebase를 붙일 때는 이 부분만 바꾸면 돼요.
+   ===================================================================== */
+const records = {};    // records['독서|날짜|멤버'] = { done, memo }
+const comments = {};   // comments['독서|날짜'] = [ {who, text} ]
+const reviews = {};    // reviews['독서|멤버'] = { stars: 0~5, line: '한 줄 평' }
+const likes = {};      // likes['독서|날짜|멤버'] = [ 공감한 사람 id ]
+
+const db = {
+  getRecord(rid, d, m) { return records[rid + '|' + d + '|' + m] || (records[rid + '|' + d + '|' + m] = { done: false, memo: '' }); },
+  setRecord(rid, d, m, patch) { Object.assign(db.getRecord(rid, d, m), patch); },
+  getReview(rid, m) { return reviews[rid + '|' + m] || { stars: 0, line: '' }; },
+  setReview(rid, m, patch) { reviews[rid + '|' + m] = Object.assign({ stars: 0, line: '' }, reviews[rid + '|' + m], patch); },
+  getComments(rid, d) { return comments[rid + '|' + d] || []; },
+  addComment(rid, d, who, text) { (comments[rid + '|' + d] = comments[rid + '|' + d] || []).push({ who, text }); },
+  getLikes(rid, d, m) { return likes[rid + '|' + d + '|' + m] || []; },
+  toggleLike(rid, d, m, by) {
+    const k = rid + '|' + d + '|' + m, list = likes[k] || [];
+    likes[k] = list.includes(by) ? list.filter(x => x !== by) : list.concat(by);
+  }
+};
+
+rounds[0].dates.forEach(d => ['m1', 'm2', 'm3', 'm4', 'm5'].forEach(m => {
+  db.setRecord('r1', d, m, { done: !(SEED_MISSED[m] || []).includes(d), memo: (SEED_MEMO[d] && SEED_MEMO[d][m]) || '' });
+}));
+db.setRecord('r1', '2026-12-11', 'm1', { done: false });
+db.setRecord('r1', '2026-12-11', 'm2', { done: true });
+Object.keys(SEED_COMMENTS).forEach(k => comments[k] = SEED_COMMENTS[k].slice());
+db.toggleLike('r1', '2026-12-10', 'm2', 'm1');
+db.setReview('r1', 'm1', { stars: 4, line: '계속 사는 습관이 제일 쉬운 투자라는 말이 남았다.' });
+/* =====================================================================
+   5. 독서(회차) 도우미
+   ===================================================================== */
+const roundById = id => rounds.find(r => r.id === id);
+const rStart = r => r.dates[0];
+const rEnd = r => r.dates[r.dates.length - 1];
+const bookOf = (r, m) => r.books[m];
+const labelOf = (r, d, m) => bookOf(r, m).plan.find(p => p[0] === d)[1];
+const nameOf = id => roster.find(x => x.id === id).name;
+const isMember = (r, id) => r.members.includes(id);
+const kindName = r => r.kind === 'same' ? '같은 책' : '각자 다른 책';
+const isHeartDay = (r, d) => labelOf(r, d, r.members[0]) === '❤️';
+function rToday(r) { return REAL_TODAY < rStart(r) ? rStart(r) : REAL_TODAY > rEnd(r) ? rEnd(r) : REAL_TODAY; }
+function rStatus(r) { return REAL_TODAY < rStart(r) ? '예정' : REAL_TODAY > rEnd(r) ? '종료' : '진행 중'; }
+function result(r, mid) {                       // 한 사람의 이 독서 기록
+  const T = rToday(r), upto = r.dates.filter(d => d <= T);
+  const done = upto.filter(d => db.getRecord(r.id, d, mid).done).length;
+  const finished = db.getRecord(r.id, rEnd(r), mid).done, st = rStatus(r);
+  const label = finished ? '완독' : st === '종료' ? '미완' : st === '예정' ? '대기' : '진행';
+  return { done, upto: upto.length, total: r.dates.length, finished, label, pct: Math.round(done / Math.max(upto.length, 1) * 100) };
+}
+const doneCount = (r, d) => r.members.filter(m => db.getRecord(r.id, d, m).done).length;
+const sortedByStart = () => rounds.slice().sort((a, b) => rStart(b).localeCompare(rStart(a)));   // 최근 독서가 앞
+// 참여자를 켤 때 그 사람의 책이 없으면 하나 만들어 줘요
+function ensureBook(r, m) {
+  if (r.books[m]) return;
+  r.books[m] = r.kind === 'same' ? r.books[r.members[0]] : mkBook('(책 제목)', '', rStart(r), r.dates.length, 20);
+}
+
+/* =====================================================================
+   6. 화면 상태
+   ===================================================================== */
+let me = null;   // 로그인한 사람. null이면 로그인 화면
+try { const s = localStorage.getItem('me'); if (roster.some(r => r.id === s)) me = s; } catch (e) {}
+
+const state = { tab: 'together', pin: null, openDay: {}, open: {}, lib: {}, cal: {}, nr: null, msg: '', msgSec: '', cfg: { code: null, cur: '', n1: '', n2: '' }, pdf: null, q: '',
+                login: { code: '', who: HOST_ID, pw: '', pw2: '', msg: '' } };
+// 같이 읽기에 고정되는 "지금 읽는 책": 주최자가 지정하면 그 책, 아니면 진행 중인 책 → 곧 시작할 책 → 가장 최근 책
+function currentRound() {
+  const pin = state.pin && rounds.find(r => r.id === state.pin); if (pin) return pin;
+  const ing = sortedByStart().find(r => rStatus(r) === '진행 중'); if (ing) return ing;
+  const next = sortedByStart().filter(r => rStatus(r) === '예정').pop(); if (next) return next;
+  return sortedByStart()[0];
+}
+const curRound = currentRound;
+
+/* =====================================================================
+   7. 공통 도우미
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const initial = id => nameOf(id).charAt(0);
+const firstLine = memo => memo.split('\n')[0].replace(/^\s*•\s*/, '');
+// 따라잡기 날에는 책에 관한 짧은 글이 날마다 다르게 떠요 (직접 쓴 글이라 출처 표시는 없어요)
+const QUOTES = [
+  '밀린 페이지는 도망가지 않는다.', '읽다 만 책에도 다음 장은 있다.', '천천히 읽는 사람도 결국 끝 페이지에 닿는다.', '한 줄만 읽어도 책을 편 사람이다.',
+  '책장은 넘기는 만큼 가벼워진다.', '오늘 읽은 한 장이 내일의 나를 바꾼다.', '같이 읽으면 먼 길도 가깝다.', '따라잡는 날은 쉬어 가는 날이기도 하다.',
+  '모르는 문장 하나가 오늘의 숙제다.', '느려도 멈추지 않으면 끝까지 간다.', '책 속의 한 줄이 하루를 붙든다.', '함께 밑줄 긋는 밤은 길지 않다.',
+  '복리는 돈에만 붙지 않는다. 읽은 페이지에도 붙는다.', '다시 펴는 책이 한 번 읽은 책보다 많이 남는다.',
+  '펼친 책은 닫힌 책보다 항상 앞서 있다.', '쌓아 둔 책보다 열어 본 책이 무겁다.', '오늘의 한 쪽이 한 달 뒤의 한 권이 된다.',
+  '읽는 속도보다 이어 가는 힘이 오래간다.', '책갈피는 쉬었다 가라는 표시다.', '밑줄 한 줄이 어제의 나를 부른다.',
+  '모르는 단어를 만나면 한 걸음 더 들어온 것이다.', '끝까지 읽지 못해도 읽은 만큼은 내 것이다.', '책은 기다려 준다. 서두르는 건 우리뿐이다.',
+  '친구와 읽으면 같은 문장이 두 번 읽힌다.', '한 사람이 멈추면 다른 사람이 손을 내민다.', '같은 책, 다른 밑줄. 그래서 같이 읽는다.',
+  '오늘은 새로 읽지 않아도 된다. 어제를 읽으면 된다.', '따라잡는 날엔 앞서 가는 사람도 뒤를 돌아본다.', '조금씩 읽은 사람이 마지막 장에서 웃는다.',
+  '밤이 길수록 한 장은 짧다.', '커피가 식기 전에 한 쪽만.', '버스 한 정거장이면 한 쪽은 읽는다.', '잠들기 전 세 줄이 하루를 마무리한다.',
+  '책 한 권은 사람 하나를 알아 가는 일이다.', '문장은 천천히 읽을 때 말을 건다.', '읽다가 멈춘 곳에서 생각이 시작된다.',
+  '메모 한 줄이 기억 열 줄보다 오래간다.', '남의 메모를 읽으면 내 책이 넓어진다.', '내 감상은 틀리지 않는다. 다만 아직 덜 쓰였을 뿐이다.',
+  '부자 되는 책도 한 쪽씩 읽어야 한다.', '지출보다 먼저 읽을 것은 오늘의 분량이다.', '꾸준함은 가장 느린 복리다.',
+  '큰 부자는 작은 습관에서 시작된다.', '오늘 읽은 한 쪽은 오늘 번 한 푼이다.', '아끼는 만큼 쌓이듯 읽은 만큼 쌓인다.',
+  '쉬는 날이 있어야 이어 갈 수 있다.', '밀렸다고 접지 말고, 접은 쪽부터 다시 펴자.', '한 장 늦은 사람이 한 장 더 깊이 읽을 수 있다.',
+  '끝 페이지는 시작한 사람에게만 열린다.', '읽는 동안만큼은 아무도 나를 재촉하지 않는다.', '책장 넘기는 소리가 하루의 쉼표다.',
+  '아직 읽지 않은 장이 남았다는 건 좋은 소식이다.', '다 읽은 날의 뿌듯함은 미리 빌려 쓸 수 없다.', '한 챕터는 한 걸음, 한 권은 한 번의 여행이다.',
+  '적어 두지 않은 생각은 책장 사이로 새어 나간다.', '같은 줄에 밑줄을 그은 사람이 곁에 있다.', '책은 혼자 읽고 이야기는 같이 나눈다.',
+  '오늘도 누군가 같은 쪽을 넘기고 있다.', '읽은 쪽수는 거짓말을 하지 않는다.', '느린 독서는 깊은 독서다.',
+  '책 속 문장이 하루의 방향을 바꾼다.', '한 번 더 읽으면 다른 책이 된다.', '마지막 장을 덮을 때 처음의 나는 없다.',
+  '밀린 숙제 같아도 읽고 나면 선물이 된다.', '읽을 시간은 만드는 것이 아니라 줍는 것이다.', '틈새 시간은 책이 들어갈 자리다.',
+  '문장 하나를 곱씹는 일이 한 권을 훑는 일보다 낫다.', '오늘 못 읽은 부분은 내일의 설렘으로 남겨 둔다.', '책을 따라잡는 건 사람을 따라잡는 일이 아니다.',
+  '내 속도로 읽어도 모두가 같은 곳에 도착한다.', '마음이 급할수록 한 줄을 천천히.', '책은 다시 읽는 사람에게 새 얼굴을 보여 준다.',
+  '읽은 것을 말해 보면 비로소 내 것이 된다.', '오늘의 쉼표는 내일 읽을 힘이다.', '좋은 문장은 두 번 소리 내어 읽어 보자.',
+  '읽다가 졸려도 책은 서운해하지 않는다.', '완독은 마지막 장이 아니라 매일의 한 쪽에서 완성된다.', '책을 읽는 사람 곁엔 늘 조용한 친구가 있다.',
+  '궁금한 마음이 책장을 먼저 넘긴다.', '조용한 십 분이 한 주를 지탱한다.', '읽을 책이 남았다는 건 아직 갈 길이 있다는 뜻이다.'];
+function quoteFor(r, d) {                         // 모든 독서의 따라잡기 날을 시간순으로 세어서, 겹치지 않게 차례로 골라요
+  let n = 0;
+  for (const x of rounds.slice().sort((a, b) => rStart(a).localeCompare(rStart(b)))) {
+    const days = x.dates.filter(t => isHeartDay(x, t));
+    if (x.id === r.id) return QUOTES[(n + Math.max(days.indexOf(d), 0)) % QUOTES.length];
+    n += days.length;
+  }
+  return QUOTES[0];
+}
+const labelHtml = (p, r, d) => p === '❤️' ? esc(quoteFor(r, d)) : esc(p);
+const plainLabel = p => p === '❤️' ? '따라잡기' : p;
+// 다른 사람 메모는 내가 그날 읽기를 체크한 뒤에 열려요 (스포 방지)
+const canSee = (r, d, who) => who === me || !isMember(r, me) || db.getRecord(r.id, d, me).done;
+const avatar = (id, on) => `<span class="av ${on ? 'on' : ''} ${id === me ? 'me' : ''}">${esc(initial(id))}</span>`;
+const isHost = () => me === HOST_ID;
+
+function go(tab) {
+  state.tab = tab; state.msg = ''; state.msgSec = '';
+  if (tab === 'library') { state.lib = {}; state.cal = {}; state.q = ''; }          // 책장에 다시 오면 목록이 닫혀요
+  render();
+  if (tab === 'together') scrollToDay(rToday(curRound())); else window.scrollTo(0, 0);
+}
+function scrollToDay(d) { const el = document.getElementById('d-' + d); window.scrollTo(0, el ? el.getBoundingClientRect().top + window.scrollY - 12 : 0); }
+function openDay(d) {                                                   // 밀린 날로 가서 내 칸 열기
+  const r = curRound(); state.tab = 'together'; state.msg = ''; state.openDay[d] = true;
+  if (isMember(r, me)) state.open[r.id + '|' + d + '|' + me] = true;
+  render(); scrollToDay(d);
+}
+function saveMe() { try { me ? localStorage.setItem('me', me) : localStorage.removeItem('me'); } catch (e) {} }
+
+function render() {
+  if (!me) {                                    // 로그인 전: 로그인 화면만
+    $('chrome').style.display = 'none'; $('navwrap').style.display = 'none';
+    $('screen').innerHTML = viewLogin();
+    return;
+  }
+  const bare = state.tab === 'library' || state.tab === 'settings';   // 책장·설정에는 책 제목 머리말을 안 써요
+  $('chrome').style.display = bare ? 'none' : ''; $('navwrap').style.display = '';
+  $('screen').style.paddingTop = bare ? '40px' : '';
+  const r = curRound();
+  $('runLeft').textContent = r.kind === 'same' ? (bookOf(r, r.members[0]).author || '') : '';
+  $('roundTitle').textContent = r.title; $('roundTitle').onclick = null;
+  const tabs = [['together', '같이 읽기'], ['library', '책장'], ['settings', '설정']];
+  $('nav').innerHTML = tabs.map(([k, label]) => `<button class="${state.tab === k ? 'on' : ''}" onclick="go('${k}')">${label}</button>`).join('');
+  $('screen').innerHTML = { together: viewTogether, library: viewLibrary, settings: viewSettings }[state.tab]();
+}
+
+/* ---- 로그인: 휴대폰 번호 없이 "모임 코드 + 이름 + 내가 정한 비밀번호" ---- */
+function viewLogin() {
+  const L = state.login, first = !passwords[L.who];
+  return `<div class="login">
+    <div class="muted">독서 모임 기록</div>
+    <h1>같이 읽기</h1>
+    <div class="dbl" style="margin:12px 0 0"></div>
+    <div class="form">
+      <div class="fld" style="margin-top:0">모임 코드</div>
+      <input type="text" value="${esc(L.code)}" placeholder="주최자에게 받은 코드" autocapitalize="characters" oninput="state.login.code=this.value">
+      <div class="fld">이름</div>
+      <select onchange="state.login.who=this.value; state.login.pw=''; state.login.pw2=''; state.login.msg=''; render()">
+        ${roster.map(r => `<option value="${r.id}" ${r.id === L.who ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select>
+      ${first ? `<div class="note" style="margin:16px 0 0">처음이에요. 이 모임에서 쓸 비밀번호를 직접 정해 주세요. (6자리 이상, 숫자도 돼요)</div>` : ''}
+      <div class="fld">${first ? '새 비밀번호' : '비밀번호'}</div>
+      <input type="password" value="${esc(L.pw)}" autocomplete="${first ? 'new-password' : 'current-password'}" oninput="state.login.pw=this.value" onkeydown="if(event.key==='Enter')doLogin()">
+      ${first ? `<div class="fld">비밀번호 한 번 더</div>
+      <input type="password" value="${esc(L.pw2)}" autocomplete="new-password" oninput="state.login.pw2=this.value" onkeydown="if(event.key==='Enter')doLogin()">` : ''}
+      ${L.msg ? `<div class="err">${esc(L.msg)}</div>` : ''}
+      <div style="margin-top:22px"><button class="btn dk full" onclick="doLogin()">${first ? '비밀번호 정하고 들어가기' : '들어가기'}</button></div>
+    </div>
+    <div class="hint">시안 안내<br>모임 코드 ${GROUP_CODE}<br>총총(주최자)의 비밀번호는 123456이에요.<br>다른 이름은 처음 입장이라 비밀번호를 정하면 돼요.<br>휴대폰 번호는 어디에도 쓰지 않아요.</div>
+  </div>`;
+}
+function doLogin() {
+  const L = state.login, first = !passwords[L.who];
+  if (L.code.trim().toUpperCase() !== GROUP_CODE) { L.msg = '모임 코드가 맞지 않아요.'; return render(); }
+  if (first) {
+    if (L.pw.length < 6) { L.msg = '비밀번호는 6자리 이상으로 정해 주세요.'; return render(); }
+    if (L.pw !== L.pw2) { L.msg = '비밀번호 두 칸이 서로 달라요.'; return render(); }
+    passwords[L.who] = L.pw;
+  } else if (passwords[L.who] !== L.pw) { L.msg = '비밀번호가 맞지 않아요.'; return render(); }
+  me = L.who; L.pw = ''; L.pw2 = ''; L.msg = ''; saveMe();
+  state.tab = 'together'; render(); scrollToDay(rToday(curRound()));
+}
+function logout() { me = null; saveMe(); render(); }
+
+/* ---- 같이 보기: 사전 항목처럼 "제목 · 줄 · 글 (이름, «책», 분량)" ---- */
+function viewTogether() {
+  const r = curRound(), same = r.kind === 'same', st = rStatus(r), T = rToday(r), member = isMember(r, me);
+  const order = member ? [me].concat(r.members.filter(m => m !== me)) : r.members;
+  const missed = member ? r.dates.filter(x => x < T && !db.getRecord(r.id, x, me).done) : [];
+  let html = missed.length ? `<div class="note">밀린 날이 ${missed.length}일 있어요. <button class="lnk" onclick="openDay('${missed[0]}')">가서 읽기</button></div>` : '';
+  html += `<div class="shelf">`;
+  html += r.dates.map(d => {
+    const open = !!state.openDay[d], today = d === T && st === '진행 중', future = d > REAL_TODAY;
+    const catchUp = same && isHeartDay(r, d);
+    const head = same ? labelHtml(labelOf(r, d, r.members[0]), r, d) : dateLabel(d);
+    const right = (today ? '오늘 · ' : '') + (same ? shortDate(d) + ' · ' : '') + doneCount(r, d) + '/' + r.members.length;
+    let h = `<div id="d-${d}"><button class="bh" onclick="toggleDay('${d}')"><span class="bt ${catchUp ? 'q' : ''}">${head}</span><span class="badge ${today ? 'on' : ''}">${right}</span><span class="car">${open ? '–' : '+'}</span></button>`;
+    if (open) {
+      const rows = order.map(m => {
+        const rec = db.getRecord(r.id, d, m), key = r.id + '|' + d + '|' + m, bk = bookOf(r, m), lab = labelOf(r, d, m);
+        const mine = member && m === me, visible = canSee(r, d, m), has = rec.memo.trim() !== '';
+        const pre = mine ? (has ? esc(firstLine(rec.memo)) : '눌러서 기록하기') : !visible ? '읽으면 열려요' : has ? esc(firstLine(rec.memo)) : '메모 없음';
+        let row = `<div class="prow" onclick="toggleOpen('${key}')">${avatar(m, rec.done)}
+          <div class="pcol"><div class="pl1">${esc(nameOf(m))}</div>
+          <div class="ppre">${pre}</div></div><span class="pck">${rec.done ? SVG_CHECK : ''}</span></div>`;
+        if (state.open[key] && mine) {
+          row += `<div class="pbody own"><div class="muted" style="margin-bottom:8px">${same ? esc(plainLabel(lab)) : esc(bk.title) + ' - ' + esc(plainLabel(lab))}${future ? ' · 미리 읽기' : ''}</div>
+            <button class="btn full ${rec.done ? 'dk' : ''}" onclick="toggleDone('${d}')">${rec.done ? SVG_CHECK + ' 읽었어요' : '다 읽었어요'}</button>
+            <div style="height:14px"></div>
+            <textarea placeholder="기억하고 싶은 것을 적어요" oninput="saveMemo('${d}',this.value)">${esc(rec.memo)}</textarea></div>`;
+        } else if (state.open[key] && (!same || (visible && has))) {
+          const ls = db.getLikes(r.id, d, m), liked = ls.includes(me), show = visible && has;
+          row += `<div class="pbody">${same ? '' : `<div class="muted" style="margin-bottom:${show ? 8 : 0}px">${esc(bk.title)} - ${esc(plainLabel(lab))}</div>`}
+            ${show ? `<div class="memo">${esc(rec.memo)}</div>
+            <button class="lnk like" onclick="like('${d}','${m}')">공감${ls.length ? ' ' + ls.length : ''}${liked ? ' ✓' : ''}</button>` : ''}</div>`;
+        }
+        return row;
+      }).join('');
+      const cms = db.getComments(r.id, d).map(c => `<div class="cm"><span class="who">${esc(nameOf(c.who))}</span>${esc(c.text)}</div>`).join('');
+      h += `<div class="bd day">${rows}<div class="comments">${cms}<div class="cmform"><input type="text" id="cm-${d}" placeholder="모두에게 한마디" onkeydown="if(event.key==='Enter')sendComment('${d}')">
+        <button class="btn" onclick="sendComment('${d}')">보내기</button></div></div></div>`;
+    }
+    return h + '</div>';
+  }).join('') + '</div>';
+  return html;
+}
+function toggleDay(d) { state.openDay[d] = !state.openDay[d]; render(); }
+function toggleDone(d) { pdfStale(); const id = curRound().id, x = db.getRecord(id, d, me); db.setRecord(id, d, me, { done: !x.done }); render(); }
+function saveMemo(d, t) { pdfStale(); db.setRecord(curRound().id, d, me, { memo: t }); }   // 글자 칠 때마다 저장 (화면은 다시 안 그려요)
+function toggleLib(id) { state.lib[id] = !state.lib[id]; render(); }
+function toggleOpen(k) { state.open[k] = !state.open[k]; render(); }
+function like(d, m) { db.toggleLike(curRound().id, d, m, me); render(); }
+function sendComment(d) {
+  const t = $('cm-' + d).value.trim();
+  if (!t) return;
+  db.addComment(curRound().id, d, me, t);
+  render();
+}
+
+/* ---- 책장 안에서 펼쳐지는 책 정보·다 같이·날짜별 기록 (읽은 만큼 사진 틀이 짙어져요) ---- */
+function bookDetail(r) {
+  const T = rToday(r), upto = r.dates.filter(d => d <= T), same = r.kind === 'same', st = rStatus(r);
+  const res = r.members.map(m => ({ m, r: result(r, m) }));
+  const all = Math.round(res.reduce((s, x) => s + x.r.done, 0) / Math.max(upto.length * r.members.length, 1) * 100);
+  const lvl = p => p >= 100 ? 'p4' : p >= 75 ? 'p3' : p >= 50 ? 'p2' : p > 0 ? 'p1' : '';
+  const plate = res.map(({ m, r: x }) => `<div class="it"><div class="ov ${lvl(x.pct)}"></div>${esc(nameOf(m))}<div class="ct">${x.done}/${x.upto}</div></div>`).join('');
+  const sel = state.cal[r.id];
+  let cells = '<div class="cell empty"></div>'.repeat(weekday(r.dates[0]));
+  r.dates.forEach(d => {
+    const lab = labelOf(r, d, r.members[0]);
+    const dots = r.members.map(m => `<span class="dot ${db.getRecord(r.id, d, m).done ? 'on' : ''}"></span>`).join('');
+    const l = lab === '❤️' ? '“' : same ? esc(lab.replace(' 완독', '')) : '';
+    cells += `<button class="cell ${d === T && st === '진행 중' ? 'today' : ''} ${d === sel ? 'sel' : ''}" onclick="pickCal('${r.id}','${d}')">
+      <div class="d">${parts(d)[2]}</div><div class="l">${l}</div><div class="dots">${dots}</div></button>`;
+  });
+  const head = '일월화수목금토'.split('').map(x => `<div class="gh">${x}</div>`).join('');
+  const fin = r.members.filter(m => result(r, m).finished).length;
+  const avg = Math.round(res.reduce((t, x) => t + x.r.pct, 0) / Math.max(r.members.length, 1));
+  const isCur = currentRound().id === r.id;
+  const reading = isCur ? '지금 같이 읽는 책'
+    : isHost() ? `<button class="lnk" onclick="pinRound('${r.id}')">지금 읽는 책으로 지정하기</button>` : '–';
+  return `<div class="bd"><div class="sec"><div class="eh"><span>책 정보</span><span class="badge ${st === '진행 중' ? 'on' : ''}">${st}</span></div>
+${same
+        ? `<div class="kv"><span class="k">저자</span><span class="v">${esc(bookOf(r, r.members[0]).author || '–')}</span></div>
+      <div class="kv"><span class="k">기간</span><span class="v">${shortDate(rStart(r))} ~ ${shortDate(rEnd(r))}</span></div>
+      <div class="kv" style="margin:0"><span class="k">참여</span><span class="v">${r.members.map(m => esc(nameOf(m))).join(', ')} (${r.members.length}명)</span></div>`
+        : `<div class="kv"><span class="k">기간</span><span class="v">${shortDate(rStart(r))} ~ ${shortDate(rEnd(r))} · ${esc(r.title)}</span></div>
+      ${r.members.map((m, i) => `<div class="kv" ${i === r.members.length - 1 ? 'style="margin:0"' : ''}><span class="k">${esc(nameOf(m))}</span><span class="v">${esc(bookOf(r, m).title)}</span></div>`).join('')}`}</div>
+    ${reviewSec(r)}
+    <div class="sec"><div class="eh"><span>읽은 만큼 짙어져요</span></div>
+      <div class="plate">${plate}</div></div>
+    <div class="sec"><div class="eh"><span>날짜별 기록</span><span class="r">${shortDate(rStart(r))} ~ ${shortDate(rEnd(r))}</span></div>
+      <div class="grid">${head}${cells}</div>
+      <div class="fig">Fig. 2 &nbsp;점 하나가 한 사람 · 날짜를 누르면 아래에 나와요</div>
+      ${sel ? calDay(r, sel) : ''}</div>${myNotes(r)}</div>`;
+}
+// 다 읽고 나면 별점과 한 줄 평을 남겨요. 남기면 다른 사람 평도 보여요
+function reviewSec(r) {
+  if (!isMember(r, me)) return '';
+  let body, head = '';
+  if (!(result(r, me).finished || rStatus(r) === '종료')) body = '<div class="muted">끝까지 읽으면 별점과 한 줄 평을 남길 수 있어요.</div>';
+  else {
+    const mine = db.getReview(r.id, me);
+    const stars = [1, 2, 3, 4, 5].map(n => `<button class="star" onclick="setStars('${r.id}',${n})" aria-label="${n}점">${n <= mine.stars ? '★' : '☆'}</button>`).join('');
+    const others = r.members.filter(m => m !== me).map(m => {
+      const v = db.getReview(r.id, m);
+      return v.stars || v.line.trim() ? `<div class="rv"><span class="n">${esc(nameOf(m))}</span><span class="s">${'★'.repeat(v.stars)}</span><div class="l">${esc(v.line)}</div></div>` : '';
+    }).join('');
+    const wrote = mine.stars || mine.line.trim();
+    head = `<span class="r">${stars}</span>`;
+    body = `<input type="text" maxlength="40" placeholder="한 줄 평 (40자)" value="${esc(mine.line)}" oninput="setLine('${r.id}',this.value)">`
+      + (wrote ? (others || '<div class="muted" style="margin-top:10px">아직 다른 사람의 평이 없어요.</div>') : '<div class="muted" style="margin-top:10px">내 평을 남기면 다른 사람 평도 보여요.</div>');
+  }
+  return `<div class="sec"><div class="eh"><span>별점 · 한 줄 평</span>${head}</div>${body}</div>`;
+}
+function setStars(rid, n) { const cur = db.getReview(rid, me).stars; db.setReview(rid, me, { stars: cur === n ? 0 : n }); render(); }
+function setLine(rid, t) { db.setReview(rid, me, { line: t }); }
+// 책장 맨 위 검색: 내가 쓴 글에서 찾아요
+function hl(s, q) {
+  const l = s.toLowerCase(), k = q.toLowerCase(); let o = '', i = 0, j;
+  while ((j = l.indexOf(k, i)) >= 0) { o += esc(s.slice(i, j)) + '<b class="hit">' + esc(s.slice(j, j + k.length)) + '</b>'; i = j + k.length; }
+  return o + esc(s.slice(i));
+}
+const myTitle = r => r.kind === 'each' && isMember(r, me) ? bookOf(r, me).title : r.title;
+function searchRes() {
+  const q = state.q.trim(); if (!q) return '';
+  const ql = q.toLowerCase(), hits = [];
+  sortedByStart().forEach(r => { if (isMember(r, me)) r.dates.forEach(d => { const memo = db.getRecord(r.id, d, me).memo; if (memo.toLowerCase().includes(ql)) hits.push({ r, d, memo }); }); });
+  if (!hits.length) return '<div class="muted" style="margin-top:10px">찾는 글이 없어요.</div>';
+  return `<div class="muted" style="margin:10px 0 2px">${hits.length}개</div>` + hits.map(({ r, d, memo }) => {
+    const i = memo.toLowerCase().indexOf(ql), a = Math.max(0, i - 24), b = Math.min(memo.length, i + q.length + 40);
+    const snip = (a > 0 ? '…' : '') + memo.slice(a, b).replace(/\s+/g, ' ') + (b < memo.length ? '…' : '');
+    return `<div class="mine" style="cursor:pointer" onclick="openHit('${r.id}','${d}')"><div class="mh"><span>${esc(myTitle(r))} · ${esc(plainLabel(labelOf(r, d, me)))}</span><span class="r">${shortDate(d)}</span></div><div class="memo">${hl(snip, q)}</div></div>`;
+  }).join('');
+}
+function doSearch(v) { state.q = v; $('sres').innerHTML = searchRes(); $('shelfwrap').style.display = v.trim() ? 'none' : ''; }
+function openHit(rid, d) { state.q = ''; state.lib = {}; state.lib[rid] = true; state.cal[rid] = d; render(); const el = $('b-' + rid); if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 12); }
+// 이 책에서 내가 쓴 글만 날짜 순서대로 모아 봐요
+function myNotes(r) {
+  if (!isMember(r, me)) return '';
+  const notes = r.dates.filter(d => db.getRecord(r.id, d, me).memo.trim() !== '');
+  const body = notes.length ? notes.map(d => {
+    const lab = labelOf(r, d, me), memo = db.getRecord(r.id, d, me).memo;
+    return `<div class="mine"><div class="mh"><span>${esc(plainLabel(lab))}</span><span class="r">${dateLabel(d)}</span></div><div class="memo">${esc(memo)}</div></div>`;
+  }).join('') : '<div class="muted">아직 쓴 글이 없어요.</div>';
+  return `<div class="sec"><div class="eh"><span>내가 쓴 글</span><span class="r">${notes.length}개${notes.length ? ' · ' + pdfAction(r.id) : ''}</span></div>${body}</div>`;
+}
+// ---- 내가 쓴 글 PDF: ① 만들기 → ② 공유하기(메일·카톡·파일 저장) 또는 내려받기 ----
+// (공유창은 버튼을 누른 바로 그 순간에만 열 수 있어서, 만드는 일과 보내는 일을 두 번에 나눴어요)
+function loadScript(src) {
+  return new Promise((ok, fail) => { const el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = () => fail(new Error(src)); document.head.appendChild(el); });
+}
+function pdfAction(rid) {
+  const P = state.pdf;
+  if (!P || P.rid !== rid) return `<button class="lnk" onclick="makePdf('${rid}')">PDF 만들기</button>`;
+  if (P.busy) return '만드는 중…';
+  if (P.err) return `<button class="lnk" onclick="makePdf('${rid}')">다시 만들기</button>`;
+  const canShare = navigator.canShare && navigator.canShare({ files: [P.file] });
+  return (canShare ? `<button class="lnk" onclick="sharePdf()">공유하기</button> · ` : '') + `<button class="lnk" onclick="downloadPdf()">내려받기</button>`;
+}
+function pdfStale() { state.pdf = null; }          // 글을 고치면 이미 만든 PDF는 낡은 거라 버려요
+async function makePdf(rid) {
+  state.pdf = { rid, busy: true }; render();
+  try {
+    if (!window.html2canvas) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+    if (!window.jspdf) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    const r = roundById(rid), bk = bookOf(r, me), author = r.kind === 'same' ? (bk.author || '') : '';
+    const notes = r.dates.filter(d => db.getRecord(r.id, d, me).memo.trim() !== '');
+    const title = r.kind === 'same' ? r.title : r.title + ' · ' + bk.title;
+    const stage = document.createElement('div'); stage.className = 'pdfstage';
+    stage.innerHTML = `<div class="head"><h1>${esc(title)}</h1>
+      <div class="meta">${author ? esc(author) + ' · ' : ''}${esc(nameOf(me))}의 기록 · ${shortDate(rStart(r))} ~ ${shortDate(rEnd(r))} · ${notes.length}개</div></div>` +
+      notes.map((d, i) => `<div class="item ${i ? '' : 'first'}"><div class="ih"><span>${esc(plainLabel(labelOf(r, d, me)))}</span><span>${dateLabel(d)}</span></div><div class="body">${esc(db.getRecord(r.id, d, me).memo)}</div></div>`).join('');
+    document.body.appendChild(stage);
+    try {
+      await Promise.all([document.fonts.load('600 15px "Noto Serif KR"'), document.fonts.load('900 30px "Noto Serif KR"')]); await document.fonts.ready;
+      const S = 2, W = 794, PH = 1123, M = 56;                     // A4를 794x1123 화면 점으로 보고, 위아래 여백 56
+      const canvas = await window.html2canvas(stage, { scale: S, backgroundColor: '#fff', useCORS: true });
+      // 항목이 쪽 중간에서 잘리지 않게, 항목 단위로 쪽을 나눠요
+      const kids = [...stage.children].map(el => ({ top: el.offsetTop, bottom: el.offsetTop + el.offsetHeight }));
+      const pages = []; let cur = null;
+      for (const k of kids) {
+        if (cur && k.bottom - cur.start <= PH - 2 * M) { cur.end = k.bottom; continue; }
+        if (cur) pages.push(cur);
+        cur = { start: k.top, end: k.bottom };
+        while (cur.end - cur.start > PH - 2 * M) { pages.push({ start: cur.start, end: cur.start + PH - 2 * M }); cur = { start: cur.start + PH - 2 * M, end: cur.end }; }   // 한 항목이 한 쪽보다 길면 어쩔 수 없이 나눠요
+      }
+      if (cur) pages.push(cur);
+      const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: true });
+      pages.forEach((pg, i) => {
+        const c = document.createElement('canvas'); c.width = W * S; c.height = PH * S;
+        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+        g.drawImage(canvas, 0, pg.start * S, W * S, (pg.end - pg.start) * S, 0, M * S, W * S, (pg.end - pg.start) * S);
+        if (i) pdf.addPage();
+        pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
+      });
+      const name = (nameOf(me) + ' 기록 - ' + title).replace(/[\\/:*?"<>|]/g, ' ') + '.pdf';
+      state.pdf = { rid, file: new File([pdf.output('blob')], name, { type: 'application/pdf' }) };
+    } finally { stage.remove(); }
+  } catch (e) { state.pdf = { rid, err: true }; }
+  render();
+}
+async function sharePdf() {
+  const f = state.pdf && state.pdf.file; if (!f) return;
+  try { await navigator.share({ files: [f], title: f.name }); } catch (e) { /* 공유창을 닫은 경우 */ }
+}
+function downloadPdf() {
+  const f = state.pdf && state.pdf.file; if (!f) return;
+  const url = URL.createObjectURL(f), a = document.createElement('a'); a.href = url; a.download = f.name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+function pickCal(rid, d) { state.cal[rid] = state.cal[rid] === d ? null : d; render(); }
+function pinRound(id) { if (isHost()) { state.pin = id; render(); } }
+// 날짜를 눌렀을 때: 그날 사람들의 기록을 읽기만 해요 (내가 읽기 전에는 남의 메모가 닫혀 있어요)
+function calDay(r, d) {
+  const same = r.kind === 'same', ended = rStatus(r) === '종료';
+  const rows = r.members.map(m => {
+    const rec = db.getRecord(r.id, d, m), bk = bookOf(r, m), lab = labelOf(r, d, m);
+    const visible = ended || canSee(r, d, m), has = rec.memo.trim() !== '';
+    return `<div class="prow" style="cursor:default; align-items:flex-start">${avatar(m, rec.done)}
+      <div class="pcol"><div class="pl1">${esc(nameOf(m))}${same ? '' : `<span class="sub">«${esc(bk.title)}» ${esc(plainLabel(lab))}</span>`}</div>
+      ${visible && has ? `<div class="memo">${esc(rec.memo)}</div>`
+        : `<div class="ppre">${!visible ? '읽으면 열려요' : '메모 없음'}</div>`}</div>
+      <span class="pck">${rec.done ? SVG_CHECK : ''}</span></div>`;
+  }).join('');
+  const cms = db.getComments(r.id, d).map(c => `<div class="cm"><span class="who">${esc(nameOf(c.who))}</span>${esc(c.text)}</div>`).join('');
+  const head = same ? labelHtml(labelOf(r, d, r.members[0]), r, d) : dateLabel(d);
+  return `<div class="eh" style="margin-top:26px"><span>${head}</span><span class="r">${same ? dateLabel(d) + ' · ' : ''}${doneCount(r, d)}/${r.members.length}명</span></div>${rows}${cms ? `<div class="comments">${cms}</div>` : ''}`;
+}
+
+/* 구성원 × 독서 표 (책에 나오는 표처럼 위아래 굵은 줄) — 진도 탭 맨 아래 */
+function memberTable() {
+  const list = sortedByStart(), asc = list.slice().reverse();
+  const head = asc.map((r, i) => `<th>${i + 1}</th>`).join('');
+  const body = roster.map(p => {
+    let fin = 0, join = 0;
+    const tds = asc.map(r => {
+      if (!isMember(r, p.id)) return '<td class="na">–</td>';
+      join++;
+      const x = result(r, p.id);
+      if (x.finished) { fin++; return '<td>완독</td>'; }
+      return `<td class="part">${x.label === '대기' ? '·' : x.pct + '%'}</td>`;
+    }).join('');
+    return `<tr><td class="nm">${esc(p.name)}</td>${tds}<td class="sum">완독 ${fin}/${join}</td></tr>`;
+  }).join('');
+  return `<div class="sec"><div class="eh">구성원별 기록</div>
+    <div class="scroll"><table class="mx"><tr><th></th>${head}<th></th></tr>${body}</table></div>
+    <div class="legend">완독 · % = 읽은 비율 · – = 함께하지 않음<br>${asc.map((r, i) => `${i + 1} ${esc(r.title)} (${kindName(r)})`).join('<br>')}</div>
+    <div class="fig">Fig. 3 &nbsp;독서마다 함께한 사람들</div></div>`;
+}
+
+/* ---- 책장: 독서마다 누가 함께 읽고 완독했는지 ---- */
+function viewLibrary() {
+  const list = sortedByStart();
+  let html = '';
+  if (isHost()) html += state.nr ? newRoundForm() : `<div style="margin:0 0 34px"><button class="lnk" onclick="openNewRound()">+ 새 독서 시작</button></div>`;
+  const asc0 = list.slice().reverse(), curId = currentRound().id;
+  html += `<div class="sec" style="margin-bottom:22px"><input type="text" style="display:block; width:50%; margin-left:auto; text-align:right" placeholder="내가 쓴 글 검색" value="${esc(state.q)}" oninput="doSearch(this.value)"><div id="sres">${searchRes()}</div></div><div id="shelfwrap" ${state.q.trim() ? 'style="display:none"' : ''}>`;
+  html += `<div class="sec"><div class="shelf">` + list.map(r => {
+    const st = rStatus(r), open = !!state.lib[r.id];
+    const rv = db.getReview(r.id, me).stars;
+    return `<button class="bh" id="b-${r.id}" onclick="toggleLib('${r.id}')"><span class="no">${asc0.indexOf(r) + 1}</span><span class="bt">${esc(r.kind === 'each' && isMember(r, me) ? bookOf(r, me).title : r.title)}${r.kind === 'each' ? '<i class="mk" title="각자 다른 책을 읽은 독서"></i>' : ''}</span>${rv ? `<span class="sr">★${rv}</span>` : ''}<span class="badge ${r.id === curId ? 'on' : ''}">${r.id === curId ? '읽는 중' : st}</span><span class="car">${open ? '–' : '+'}</span></button>${open ? bookDetail(r) : ''}`;
+  }).join('') + `</div></div></div>`;
+
+  return html;
+}
+
+/* ---- 새 독서 만들기 ---- */
+function tog(on, handler) { return `<button class="tog ${on ? 'on' : ''}" onclick="${handler}" aria-pressed="${on}">${on ? SVG_CHECK : ''}</button>`; }
+function openNewRound() {
+  state.nr = { kind: 'same', title: '', author: '', chapters: 20, name: '', start: addDays(REAL_TODAY, 1), days: 21,
+               members: sortedByStart()[0].members.slice(), each: {} };
+  render();
+}
+function nrEach(id) { const n = state.nr; return n.each[id] || (n.each[id] = { title: '', chapters: 20 }); }
+function newRoundForm() {
+  const n = state.nr, same = n.kind === 'same';
+  return `<div class="sec"><div class="eh">새 독서 시작</div>
+    <div class="seg"><button class="btn ${same ? 'dk' : ''}" onclick="state.nr.kind='same';render()">같은 책</button>
+      <button class="btn ${same ? '' : 'dk'}" onclick="state.nr.kind='each';render()">각자 다른 책</button></div>
+    <div class="muted" style="margin-top:6px">${same ? '모두가 한 권을 같이 읽어요.' : '기간은 같고, 사람마다 읽는 책이 달라요.'}</div>
+    ${same
+      ? `<div class="fld">책 제목</div><input type="text" value="${esc(n.title)}" oninput="state.nr.title=this.value">
+         <div class="fld">저자</div><input type="text" value="${esc(n.author)}" oninput="state.nr.author=this.value">`
+      : `<div class="fld">독서 이름 (비워 두면 “각자 읽기”)</div><input type="text" value="${esc(n.name)}" oninput="state.nr.name=this.value">`}
+    <div class="two"><div><div class="fld">시작일</div><input type="date" value="${n.start}" oninput="state.nr.start=this.value"></div>
+      <div><div class="fld">기간(일)</div><input type="number" min="3" max="120" value="${n.days}" oninput="state.nr.days=this.value"></div>
+      ${same ? `<div><div class="fld">총 장 수</div><input type="number" min="1" max="200" value="${n.chapters}" oninput="state.nr.chapters=this.value"></div>` : ''}</div>
+    <div class="fld">함께하는 사람 (${n.members.length}/6명)</div>
+    ${roster.map(p => {
+      const on = n.members.includes(p.id);
+      let h = `<div class="srow"><span class="grow">${esc(p.name)}</span>${tog(on, `nrToggle('${p.id}')`)}</div>`;
+      if (on && !same) { const e = nrEach(p.id);
+        h += `<div class="sub-in"><div><div class="fld">${esc(p.name)}이(가) 읽을 책 제목</div><input type="text" placeholder="책 제목을 적어요" value="${esc(e.title)}" oninput="nrEach('${p.id}').title=this.value"></div>
+          <div><div class="fld">총 장 수</div><input type="number" min="1" max="200" value="${e.chapters}" oninput="nrEach('${p.id}').chapters=this.value"></div></div>`; }
+      return h;
+    }).join('')}
+    <div class="muted" style="margin:10px 0 14px">토요일은 따라잡기 날, 나머지 날에 장을 고르게 나눠요.${same ? '' : ''}</div>
+    <div class="row"><button class="btn dk" onclick="createRound()">만들기</button><button class="btn" onclick="state.nr=null;render()">취소</button></div>
+    ${state.msg ? `<div class="err">${esc(state.msg)}</div>` : ''}</div>`;
+}
+function nrToggle(id) {
+  const n = state.nr;
+  n.members = n.members.includes(id) ? n.members.filter(x => x !== id) : inRosterOrder(n.members.concat(id));
+  render();
+}
+function createRound() {
+  const n = state.nr, days = Number(n.days), same = n.kind === 'same';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(n.start)) { state.msg = '시작일을 골라 주세요.'; return render(); }
+  if (!(days >= 3 && days <= 120)) { state.msg = '기간은 3~120일로 해 주세요.'; return render(); }
+  if (!n.members.length) { state.msg = '함께하는 사람을 한 명 이상 골라 주세요.'; return render(); }
+  let r;
+  if (same) {
+    const ch = Number(n.chapters);
+    if (!n.title.trim()) { state.msg = '책 제목을 적어 주세요.'; return render(); }
+    if (!(ch >= 1)) { state.msg = '총 장 수는 1 이상으로 해 주세요.'; return render(); }
+    const book = mkBook(n.title.trim(), n.author.trim(), n.start, days, ch);
+    r = { id: 'r' + Date.now(), kind: 'same', title: book.title, dates: book.plan.map(p => p[0]), members: n.members.slice(), books: sameBooks(n.members, book) };
+  } else {
+    const books = {};
+    for (const id of n.members) {
+      const e = nrEach(id), ch = Number(e.chapters);
+      if (!e.title.trim()) { state.msg = nameOf(id) + '의 책 제목을 적어 주세요.'; return render(); }
+      if (!(ch >= 1)) { state.msg = nameOf(id) + '의 총 장 수는 1 이상으로 해 주세요.'; return render(); }
+      books[id] = mkBook(e.title.trim(), '', n.start, days, ch);
+    }
+    r = { id: 'r' + Date.now(), kind: 'each', title: n.name.trim() || '각자 읽기', dates: books[n.members[0]].plan.map(p => p[0]), members: n.members.slice(), books };
+  }
+  rounds.push(r); state.nr = null; state.msg = '';
+  state.lib[r.id] = true; render();
+}
+
+/* ---- 설정: 총총(주최자)만 바꿔요 ---- */
+function viewSettings() {
+  if (!isHost()) {
+    return `<div class="note">설정은 주최자(${esc(nameOf(HOST_ID))})만 바꿀 수 있어요. 이름 바꾸기, 함께하는 사람 정하기, 새 독서 만들기가 필요하면 ${esc(nameOf(HOST_ID))}에게 말해 주세요.</div>
+      <div class="sec"><div class="eh"><span>내 계정</span><span class="r">${esc(nameOf(me))}${isHost() ? ' (주최자)' : ''}</span></div><button class="btn" onclick="logout()">로그아웃</button></div>
+      ${prototypeTools()}`;
+  }
+  const r = curRound(), same = r.kind === 'same';
+  let html = `<div class="sec"><div class="eh">모임 멤버 <span class="r">최대 6명</span></div>
+    ${roster.map(p => `<div class="srow">${avatar(p.id, p.id === HOST_ID)}
+      <input type="text" maxlength="6" value="${esc(p.name)}" onchange="rename('${p.id}',this.value)">
+      ${p.id === HOST_ID ? '<span class="badge on">주최자</span>'
+        : passwords[p.id] ? `<button class="btn sm" onclick="resetPw('${p.id}')">비번 초기화</button>` : '<span class="muted" style="white-space:nowrap">비번 아직 안 정함</span>'}</div>`).join('')}
+    <div class="muted" style="margin-top:8px">비밀번호를 잊은 사람은 “비번 초기화”를 눌러 주세요. 다음에 들어올 때 새 비밀번호를 정해요.</div>
+    ${state.msg && state.msgSec !== 'code' ? `<div class="err">${esc(state.msg)}</div>` : ''}</div>
+  <div class="sec"><div class="eh">모임 코드 · 비밀번호</div>
+    <div class="fld" style="margin-top:0">모임 코드</div>
+    <div class="row"><input type="text" value="${esc(state.cfg.code === null ? GROUP_CODE : state.cfg.code)}" autocapitalize="characters" oninput="state.cfg.code=this.value"><button class="btn sm" style="white-space:nowrap" onclick="setCode()">바꾸기</button></div>
+    <div class="muted" style="margin-top:6px">영어, 숫자, - 로 4~20자. 바꾸면 새로 로그인할 때부터 새 코드가 필요해요.</div>
+    <div style="margin-top:8px"><button class="btn sm" onclick="copyInvite()">초대 문구 복사</button></div>
+    <div class="fld" style="margin-top:22px">내 비밀번호 바꾸기 (${esc(nameOf(HOST_ID))})</div>
+    <input type="password" placeholder="지금 비밀번호" autocomplete="current-password" value="${esc(state.cfg.cur)}" oninput="state.cfg.cur=this.value">
+    <input type="password" placeholder="새 비밀번호 (6자리 이상)" autocomplete="new-password" style="margin-top:6px" value="${esc(state.cfg.n1)}" oninput="state.cfg.n1=this.value">
+    <input type="password" placeholder="새 비밀번호 한 번 더" autocomplete="new-password" style="margin-top:6px" value="${esc(state.cfg.n2)}" oninput="state.cfg.n2=this.value">
+    <div style="margin-top:10px"><button class="btn sm" onclick="changeMyPw()">비밀번호 바꾸기</button></div>
+    ${state.msg && state.msgSec === 'code' ? `<div class="err">${esc(state.msg)}</div>` : ''}</div>`;
+
+  html += `<div class="sec"><div class="eh"><span>이번 독서에 함께하는 사람</span><span class="r">${r.members.length}/6명</span></div>
+    <div class="muted" style="margin-bottom:6px">${esc(r.title)} · ${kindName(r)}</div>
+    ${roster.map(p => {
+      const on = isMember(r, p.id);
+      let h = `<div class="srow"><span class="grow">${esc(p.name)}</span>${tog(on, `toggleMember('${p.id}')`)}</div>`;
+      if (on && !same) { const bk = bookOf(r, p.id);
+        h += `<div class="sub-in"><div><div class="fld">${esc(p.name)}이(가) 읽는 책 제목</div><input type="text" placeholder="책 제목을 적어요" value="${esc(bk.title)}" onchange="setBook('${p.id}','title',this.value)"></div>
+          <div><div class="fld">총 장 수</div><input type="number" min="1" max="200" value="${bk.chapters || 20}" onchange="setBook('${p.id}','chapters',this.value)"></div></div>`; }
+      return h;
+    }).join('')}
+    <div class="muted just" style="margin-top:10px">끄면 화면에서만 빠지고, 지금까지의 기록은 남아요. 다시 켜면 돌아와요.${same ? '' : ''}</div></div>`;
+
+  if (same) {
+    const bk = bookOf(r, r.members[0]);
+    html += `<div class="sec"><div class="eh">책 정보</div>
+      <div class="fld" style="margin-top:0">제목</div><input type="text" value="${esc(bk.title)}" onchange="setSameBook('title',this.value)">
+      <div class="fld">저자</div><input type="text" value="${esc(bk.author)}" onchange="setSameBook('author',this.value)"></div>`;
+  } else {
+    html += `<div class="sec"><div class="eh">독서 이름</div>
+      <input type="text" value="${esc(r.title)}" onchange="setRoundTitle(this.value)"></div>`;
+  }
+  html += `<div class="sec"><div class="eh"><span>내 계정</span><span class="r">${esc(nameOf(me))}${isHost() ? ' (주최자)' : ''}</span></div><button class="btn" onclick="logout()">로그아웃</button></div>${prototypeTools()}`;
+  return html;
+}
+function prototypeTools() {
+  return `<div class="sec"><div class="eh">시안용 도구</div>
+    <div class="muted" style="margin-bottom:10px">로그인 없이 다른 사람 화면을 미리 보는 버튼이에요. 진짜 앱에는 없어요.</div>
+    <div class="chips">${roster.map(p => `<button class="chip ${p.id === me ? 'on' : ''}" onclick="me='${p.id}';saveMe();state.msg='';render()">${esc(p.name)}</button>`).join('')}</div></div>`;
+}
+function rename(id, v) { v = v.trim(); if (v && isHost()) roster.find(x => x.id === id).name = v; render(); }
+function resetPw(id) { if (isHost()) { delete passwords[id]; state.msgSec = 'members'; state.msg = nameOf(id) + '의 비밀번호를 지웠어요. 다음 입장 때 새로 정해요.'; render(); } }
+function setCode() {
+  if (!isHost()) return;
+  const v = (state.cfg.code === null ? GROUP_CODE : state.cfg.code).trim().toUpperCase();
+  state.msgSec = 'code';
+  if (!/^[A-Z0-9-]{4,20}$/.test(v)) state.msg = '모임 코드는 영어, 숫자, - 로 4~20자로 해 주세요.';
+  else { GROUP_CODE = v; state.cfg.code = null; state.msg = '모임 코드를 ' + v + '(으)로 바꿨어요. 새로 로그인할 때부터 이 코드가 필요해요.'; }
+  render();
+}
+function changeMyPw() {
+  if (!isHost()) return;
+  const c = state.cfg; state.msgSec = 'code';
+  if (passwords[HOST_ID] !== c.cur) state.msg = '지금 비밀번호가 맞지 않아요.';
+  else if (c.n1.length < 6) state.msg = '새 비밀번호는 6자리 이상으로 정해 주세요.';
+  else if (c.n1 !== c.n2) state.msg = '새 비밀번호 두 칸이 서로 달라요.';
+  else { passwords[HOST_ID] = c.n1; c.cur = c.n1 = c.n2 = ''; state.msg = '비밀번호를 바꿨어요. 다음 로그인부터 새 비밀번호를 써요.'; }
+  render();
+}
+function copyInvite() {
+  const text = '같이 읽기 모임에 초대해요.\n모임 코드: ' + GROUP_CODE + '\n이름을 고르고, 나만 아는 비밀번호를 정해서 들어와요.';
+  state.msgSec = 'code';
+  try { navigator.clipboard.writeText(text); state.msg = '초대 문구를 복사했어요.'; } catch (e) { state.msg = '복사가 안 돼요. 코드를 직접 알려 주세요.'; }
+  render();
+}
+function toggleMember(id) {
+  if (!isHost()) return;
+  const r = curRound(), on = isMember(r, id);
+  if (on && r.members.length === 1) { state.msg = '한 명은 있어야 해요.'; return render(); }
+  state.msg = '';
+  if (on) r.members = r.members.filter(x => x !== id);
+  else { r.members = inRosterOrder(r.members.concat(id)); ensureBook(r, id); }
+  render();
+}
+function setBook(id, key, v) {                       // 각자 다른 책: 그 사람의 책 제목/장 수
+  if (!isHost()) return;
+  const r = curRound(), bk = bookOf(r, id);
+  if (key === 'title') { if (v.trim()) bk.title = v.trim(); }
+  else { const ch = Number(v); if (ch >= 1) { bk.chapters = ch; bk.plan = makePlan(rStart(r), r.dates.length, ch); } }
+  render();
+}
+function setSameBook(key, v) { if (isHost()) { const r = curRound(), bk = bookOf(r, r.members[0]); if (v.trim() || key === 'author') bk[key] = v.trim(); if (key === 'title' && v.trim()) r.title = v.trim(); } render(); }
+function setRoundTitle(v) { if (isHost() && v.trim()) curRound().title = v.trim(); render(); }
+
+render();
+</script>
+</body>
+</html>
