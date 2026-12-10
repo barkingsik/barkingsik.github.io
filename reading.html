@@ -56,7 +56,7 @@ svg{vertical-align:middle;}
 .btn:active{background:rgba(60,62,50,.07);}
 .btn.dk{border-top:3px double var(--rule); border-bottom:3px double var(--rule); padding:7px 4px;}
 .btn:disabled{color:var(--sub); cursor:default;}
-.btn.sm{border:none; padding:0; font-size:12.5px; text-decoration:underline; text-underline-offset:3px;}
+.btn.sm{white-space:nowrap; border:none; padding:0; font-size:12.5px; text-decoration:underline; text-underline-offset:3px;}
 .row .btn{padding:9px 18px;}
 .btn.full{display:block; width:100%; padding:15px 4px; font-size:17px;}
 .btn.dk.full{padding:13px 4px;}
@@ -180,16 +180,17 @@ table.mx td.sum{color:var(--sub); font-size:12px; text-align:right;}
 .srow{display:flex; align-items:center; gap:10px; margin:10px 0;}
 .srow input{flex:1;}
 .srow .grow{flex:1;}
-.prow{display:flex; align-items:center; gap:10px; padding:3px 0; border-bottom:1px dotted var(--hair);}
-.prow .pd{width:78px; flex:none; font-size:13px; color:var(--sub);}
-.prow input{flex:1; min-width:0; padding:4px 0; font-size:14px;}
-.prow.heart input{color:var(--sub);}
+.plrow{display:flex; align-items:center; gap:10px; padding:3px 0; border-bottom:1px dotted var(--hair);}
+.plrow .pd{width:78px; flex:none; font-size:13px; color:var(--sub);}
+.plrow input{flex:1; min-width:0; padding:4px 0; font-size:14px;}
+.plrow.heart input{color:var(--sub);}
 .sub-in.col{display:block;}
 .sub-in{margin:0 0 14px 0; padding:8px 0 0 14px; border-left:1px solid var(--rule); display:flex; gap:14px;}
 .sub-in > div:first-child{flex:1; min-width:0;}
 .sub-in > div:last-child{width:64px;}
 .sub-in .fld{margin:0 0 0;}
 .sub-in input{border-bottom:1px solid var(--rule);}
+.sub-in.col > div{width:auto; flex:none;}
 .tog{width:22px; height:22px; border:1px solid var(--rule); border-radius:50%; background:none; padding:0; display:inline-flex; align-items:center; justify-content:center; color:#fff; flex:none;}
 .tog.on{background:var(--dark); border-color:var(--dark);}
 .srow{border-bottom:1px dotted var(--hair); padding-bottom:8px;}
@@ -876,7 +877,7 @@ function planEditor(key) {
   h += `<div class="muted" style="margin-top:8px">${shortDate(end)} (${DOWK[weekday(end)]})에 끝나요 · 총 ${own}일 · 읽는 날 ${a.readDays}일${plan.dirty ? ' · 직접 고친 계획' : ''}</div>
     <div style="margin-top:6px"><button class="btn sm" onclick="nrPlanToggle('${key}')">${plan.open ? '날짜별 계획 접기' : '날짜별 계획 보기 · 고치기'}</button>
       ${plan.dirty ? `<button class="btn sm" style="margin-left:8px" onclick="nrReset('${key}');render()">자동으로 다시</button>` : ''}</div>`;
-  if (plan.open) h += `<div style="margin-top:8px">${dates.map((d, i) => `<div class="prow ${labels[i] === '❤️' ? 'heart' : ''}"><span class="pd">${shortDate(d)} (${DOWK[weekday(d)]})</span><input type="text" value="${esc(labels[i])}" placeholder="예: Ch. 3, Ch. 11-1" onchange="nrEdit('${key}',${i},this.value)"></div>`).join('')}</div>`;
+  if (plan.open) h += `<div style="margin-top:8px">${a.dates.map((d, i) => `<div class="plrow ${labels[i] === '❤️' ? 'heart' : ''}"><span class="pd">${shortDate(d)} (${DOWK[weekday(d)]})</span><input type="text" value="${esc(labels[i])}" placeholder="예: Ch. 3, Ch. 11-1" onchange="nrEdit('${key}',${i},this.value)"></div>`).join('')}</div>`;
   return h;
 }
 function openNewRound() {
