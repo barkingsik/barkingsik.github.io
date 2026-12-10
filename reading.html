@@ -244,7 +244,7 @@ function shortDate(s) { const [, m, d] = parts(s); return m + '/' + d; }
      · 같은 책: 모두가 한 권을 같이 읽어요.
      · 각자 다른 책: 기간만 같고, 사람마다 읽는 책이 달라요.
    ===================================================================== */
-let GROUP_CODE = 'READ-4821';   // 주최자(총총)가 설정에서 바꿀 수 있어요
+let GROUP_CODE = 'DOG0070';   // 주최자(총총)가 설정에서 바꿀 수 있어요
 const HOST_ID = 'm2';   // 총총 (고정)
 const roster = [
   { id: 'm2', name: '총총' }, { id: 'm1', name: '에몽' }, { id: 'm3', name: '멤버3' },
@@ -399,7 +399,7 @@ try {
   else { localStorage.removeItem('me'); localStorage.removeItem('meAt'); }
 } catch (e) {}
 
-const state = { tab: 'together', pin: null, openDay: {}, open: {}, lib: {}, cal: {}, nr: null, msg: '', msgSec: '', cfg: { code: null, cur: '', n1: '', n2: '' }, pdf: null, q: '',
+const state = { setRound: null, tab: 'together', pin: null, openDay: {}, open: {}, lib: {}, cal: {}, nr: null, msg: '', msgSec: '', cfg: { code: null, cur: '', n1: '', n2: '' }, pdf: null, q: '',
                 login: { code: '', who: HOST_ID, pw: '', pw2: '', msg: '' } };
 // 한 번 들어온 폰은 모임 코드와 마지막 이름을 기억해요 (다음부터는 이름·비밀번호만)
 try {
@@ -893,26 +893,29 @@ function viewSettings() {
     <div style="margin-top:10px"><button class="btn sm" onclick="changeMyPw()">비밀번호 바꾸기</button></div>
     ${state.msg && state.msgSec === 'code' ? `<div class="err">${esc(state.msg)}</div>` : ''}</div>`;
 
-  html += `<div class="sec"><div class="eh"><span>이번 독서에 함께하는 사람</span><span class="r">${r.members.length}/6명</span></div>
-    <div class="muted" style="margin-bottom:6px">${esc(r.title)} · ${kindName(r)}</div>
+  const list = editableRounds(), sr = settingsRound();
+  if (!sr) {
+    html += `<div class="sec"><div class="eh">함께 읽는 사람</div><div class="muted">읽는 중이거나 읽을 예정인 책이 없어요. 책장에서 새 독서를 시작해 주세요.</div></div>`;
+  } else {
+    const same = sr.kind === 'same';
+    html += `<div class="sec"><div class="eh"><span>함께 읽는 사람</span><span class="r">${sr.members.length}/6명</span></div>
+    ${list.length > 1
+      ? `<div class="muted" style="margin-bottom:4px">책을 골라요</div><div class="chips" style="margin-bottom:12px">${list.map(x => `<button class="chip ${x.id === sr.id ? 'on' : ''}" onclick="pickSetRound('${x.id}')">${esc(x.title)}</button>`).join('')}</div>`
+      : ''}
+    <div class="muted" style="margin-bottom:6px">${esc(sr.title)} · ${kindName(sr)} · ${rStatus(sr)}</div>
     ${roster.map(p => {
-      const on = isMember(r, p.id);
+      const on = isMember(sr, p.id);
       let h = `<div class="srow"><span class="grow">${esc(p.name)}</span>${tog(on, `toggleMember('${p.id}')`)}</div>`;
-      if (on && !same) { const bk = bookOf(r, p.id);
+      if (on && !same) { const bk = bookOf(sr, p.id);
         h += `<div class="sub-in"><div><div class="fld">${esc(p.name)}이(가) 읽는 책 제목</div><input type="text" placeholder="책 제목을 적어요" value="${esc(bk.title)}" onchange="setBook('${p.id}','title',this.value)"></div>
           <div><div class="fld">총 장 수</div><input type="number" min="1" max="200" value="${bk.chapters || 20}" onchange="setBook('${p.id}','chapters',this.value)"></div></div>`; }
       return h;
     }).join('')}
-    <div class="muted just" style="margin-top:10px">끄면 화면에서만 빠지고, 지금까지의 기록은 남아요. 다시 켜면 돌아와요.${same ? '' : ''}</div></div>`;
-
-  if (same) {
-    const bk = bookOf(r, r.members[0]);
-    html += `<div class="sec"><div class="eh">책 정보</div>
-      <div class="fld" style="margin-top:0">제목</div><input type="text" value="${esc(bk.title)}" onchange="setSameBook('title',this.value)">
-      <div class="fld">저자</div><input type="text" value="${esc(bk.author)}" onchange="setSameBook('author',this.value)"></div>`;
-  } else {
-    html += `<div class="sec"><div class="eh">독서 이름</div>
-      <input type="text" value="${esc(r.title)}" onchange="setRoundTitle(this.value)"></div>`;
+    <div class="muted just" style="margin-top:10px">끄면 화면에서만 빠지고, 지금까지의 기록은 남아요. 다시 켜면 돌아와요.</div>
+    ${same
+      ? `<div class="fld" style="margin-top:20px">책 제목 고치기</div><input type="text" value="${esc(bookOf(sr, sr.members[0]).title)}" onchange="setSameBook('title',this.value)">
+         <div class="fld">저자</div><input type="text" value="${esc(bookOf(sr, sr.members[0]).author)}" onchange="setSameBook('author',this.value)">`
+      : `<div class="fld" style="margin-top:20px">독서 이름 고치기</div><input type="text" value="${esc(sr.title)}" onchange="setRoundTitle(this.value)">`}</div>`;
   }
   html += `<div class="sec"><div class="eh"><span>내 계정</span><span class="r">${esc(nameOf(me))}${isHost() ? ' (주최자)' : ''}</span></div><button class="btn" onclick="logout()">로그아웃</button></div>${prototypeTools()}`;
   return html;
@@ -947,9 +950,17 @@ function copyInvite() {
   try { navigator.clipboard.writeText(text); state.msg = '초대 문구를 복사했어요.'; } catch (e) { state.msg = '복사가 안 돼요. 코드를 직접 알려 주세요.'; }
   render();
 }
+// 설정에서 손볼 수 있는 책: 읽는 중이거나 읽을 예정인 책만 (완독한 책은 빠져요)
+function editableRounds() { return sortedByStart().filter(x => rStatus(x) !== '종료').reverse(); }
+function settingsRound() {
+  const list = editableRounds();
+  return list.find(x => x.id === state.setRound) || list.find(x => x.id === currentRound().id) || list[0] || null;
+}
+function pickSetRound(id) { state.setRound = id; state.msg = ''; render(); }
 function toggleMember(id) {
   if (!isHost()) return;
-  const r = curRound(), on = isMember(r, id);
+  const r = settingsRound(); if (!r) return;
+  const on = isMember(r, id);
   if (on && r.members.length === 1) { state.msg = '한 명은 있어야 해요.'; return render(); }
   state.msg = '';
   if (on) r.members = r.members.filter(x => x !== id);
@@ -958,13 +969,13 @@ function toggleMember(id) {
 }
 function setBook(id, key, v) {                       // 각자 다른 책: 그 사람의 책 제목/장 수
   if (!isHost()) return;
-  const r = curRound(), bk = bookOf(r, id);
+  const r = settingsRound(), bk = bookOf(r, id);
   if (key === 'title') { if (v.trim()) bk.title = v.trim(); }
   else { const ch = Number(v); if (ch >= 1) { bk.chapters = ch; bk.plan = makePlan(rStart(r), r.dates.length, ch); } }
   render();
 }
-function setSameBook(key, v) { if (isHost()) { const r = curRound(), bk = bookOf(r, r.members[0]); if (v.trim() || key === 'author') bk[key] = v.trim(); if (key === 'title' && v.trim()) r.title = v.trim(); } render(); }
-function setRoundTitle(v) { if (isHost() && v.trim()) curRound().title = v.trim(); render(); }
+function setSameBook(key, v) { if (isHost()) { const r = settingsRound(), bk = bookOf(r, r.members[0]); if (v.trim() || key === 'author') bk[key] = v.trim(); if (key === 'title' && v.trim()) r.title = v.trim(); } render(); }
+function setRoundTitle(v) { if (isHost() && v.trim()) settingsRound().title = v.trim(); render(); }
 
 render();
 // 쓰는 중에도 시간이 되면 로그아웃 (30초마다, 그리고 앱으로 돌아올 때 확인)
