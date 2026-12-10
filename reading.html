@@ -180,6 +180,11 @@ table.mx td.sum{color:var(--sub); font-size:12px; text-align:right;}
 .srow{display:flex; align-items:center; gap:10px; margin:10px 0;}
 .srow input{flex:1;}
 .srow .grow{flex:1;}
+.prow{display:flex; align-items:center; gap:10px; padding:3px 0; border-bottom:1px dotted var(--hair);}
+.prow .pd{width:78px; flex:none; font-size:13px; color:var(--sub);}
+.prow input{flex:1; min-width:0; padding:4px 0; font-size:14px;}
+.prow.heart input{color:var(--sub);}
+.sub-in.col{display:block;}
 .sub-in{margin:0 0 14px 0; padding:8px 0 0 14px; border-left:1px solid var(--rule); display:flex; gap:14px;}
 .sub-in > div:first-child{flex:1; min-width:0;}
 .sub-in > div:last-child{width:64px;}
@@ -263,7 +268,7 @@ function makePlan(start, days, total) {
     k++;
     const end = Math.max(Math.round(k * total / readDays), prev), s = prev + 1;
     prev = end;
-    let label = s >= end ? end + '장' : s + '~' + end + '장';
+    let label = s >= end ? 'Ch. ' + end : 'Ch. ' + s + '~' + end;
     if (k === readDays) label += ' 완독';
     return [d, label];
   });
@@ -272,13 +277,13 @@ const mkBook = (title, author, start, days, chapters) => ({ title, author, chapt
 const inRosterOrder = ids => roster.map(r => r.id).filter(id => ids.includes(id));
 
 const bookJKB = { title: 'Just Keep Buying', author: 'Nick Maggiulli', chapters: 21, plan: [
-  ['2026-11-15','1장'], ['2026-11-16','2장'], ['2026-11-17','3장'], ['2026-11-18','4장'],
-  ['2026-11-19','5장'], ['2026-11-20','6장'], ['2026-11-21','❤️'],  ['2026-11-22','7장'],
-  ['2026-11-23','8장'], ['2026-11-24','9장'], ['2026-11-25','10장'], ['2026-11-26','11장-1'],
-  ['2026-11-27','11장-2'], ['2026-11-28','❤️'], ['2026-11-29','12장'], ['2026-11-30','13장'],
-  ['2026-12-01','14장'], ['2026-12-02','15장'], ['2026-12-03','16장'], ['2026-12-04','17장'],
-  ['2026-12-05','❤️'],  ['2026-12-06','18장-1'], ['2026-12-07','18장-2'], ['2026-12-08','19장-1'],
-  ['2026-12-09','19장-2'], ['2026-12-10','20장'], ['2026-12-11','21장 완독']
+  ['2026-11-15','Ch. 1'], ['2026-11-16','Ch. 2'], ['2026-11-17','Ch. 3'], ['2026-11-18','Ch. 4'],
+  ['2026-11-19','Ch. 5'], ['2026-11-20','Ch. 6'], ['2026-11-21','❤️'],  ['2026-11-22','Ch. 7'],
+  ['2026-11-23','Ch. 8'], ['2026-11-24','Ch. 9'], ['2026-11-25','Ch. 10'], ['2026-11-26','Ch. 11-1'],
+  ['2026-11-27','Ch. 11-2'], ['2026-11-28','❤️'], ['2026-11-29','Ch. 12'], ['2026-11-30','Ch. 13'],
+  ['2026-12-01','Ch. 14'], ['2026-12-02','Ch. 15'], ['2026-12-03','Ch. 16'], ['2026-12-04','Ch. 17'],
+  ['2026-12-05','❤️'],  ['2026-12-06','Ch. 18-1'], ['2026-12-07','Ch. 18-2'], ['2026-12-08','Ch. 19-1'],
+  ['2026-12-09','Ch. 19-2'], ['2026-12-10','Ch. 20'], ['2026-12-11','Ch. 21 완독']
 ] };
 const sameBooks = (ids, book) => Object.fromEntries(ids.map(id => [id, book]));
 
@@ -288,37 +293,41 @@ const rounds = [
 ];
 
 /* =====================================================================
-   3. 시안용 예시 기록 (총총·에몽은 노션 진도표 일부, 나머지는 모양 확인용 임시 데이터)
+   3. 시안용 예시 기록 (총총·에몽은 노션 진도표 전체 1~21챕터, 나머지는 모양 확인용 임시 데이터)
    ===================================================================== */
 const SEED_MEMO = {
-  '2026-11-15': {
-    m1: '• 각자의 재정에따라 집중 대상 다름\n• 나이가 들면 저축에서 투자로',
-    m2: '• 그냥 계속 하는 것의 법칙은 모든 곳에 해당되는 것 같다. 가장 단순하게 성공할 수 있는 방법.\n• 젊은 생에는 저축이 중요, 후반생에는 투자가 압도적으로 중요.'
-  },
-  '2026-11-17': {
-    m1: '• 지출 줄이기보다 소득 늘리기에 집중\n• 부를 축적하려면 인적자본 → 금융자산 전환',
-    m2: '• 인적자본(시간,가르치기)을 금융자산(수익창출자산)으로 전환하기\n• 지출 줄이기는 한계가 있지만 소득 늘리기는 한계가 없다'
-  },
-  '2026-11-20': {
-    m1: '• 어떤 종류의 빚이든 재정관리를 위한 수단이 될 수 있음',
-    m2: '• 빚은 미래의 기대수익을 염두했을 때 오히려 기회일 수 있다. 빚을 마음의 짐으로 생각하는 것에서 벗어나자'
-  },
-  '2026-12-05': { m1: '얼마 안남았당. 뿌듯하다 뿌듯해 !', m2: '고지가 보인다 보여' },
-  '2026-12-07': {
-    m1: '• 매도 수량을 결정할 때는 ‘후회 최소화’ 프레임워크를 사용\n• 편중된 포시젼을 갖고있다면 감당 가능한 기준 정하기. 그에 따라 매도하기.\n• 자산 매도는 원하는 것을 얻기 위한 하나의 방법.',
-    m2: '-'
-  },
-  '2026-12-10': {
-    m1: '• 부자의 정답은 없다. 상대적인 개념이기 때문이다\n• 내 자산은 누가봐도 부자라고 생각이 들지 않겠지만 부자처럼 행동 하려고 노력중. 항상 부자라면 이렇게 하겠지 부자라면 어떻게 할까 생각을 많이함. 그렇게 행동하다보면 진짜 부자가 된 것 같음(?)',
-    m2: '• 사실 나는 이 파트는 공감은 안감. 하지만 이 글을 통해서 부자의 기준을 좀 더 자세히 정해볼 필요가 있다고 생각함.\n• 현재 떠오르는 부자의 기준\n  1. 미래에 노후 대비가 되어있는 것. 아직 모호하기 때문에 나는 부자는 아닌 것 같음.\n  2. 내가 부담을 느끼지 않고 충분히 효과적인 금액을 도움이 필요한 존재를 위해 활용할 수 있을 때. 사회적 변화를 만들어낼 수 있는 정도일때.'
-  },
-  '2026-12-11': { m2: '• 시간이 가장 중요하다.' }
+  "2026-11-15": {"m1": "• 각자의 재정에따라 집중 대상 다름\n  • 나이가 들면 저축에서 투자로", "m2": "• 그냥 계속 하는 것의 법칙은 모든 곳에 해당되는 것 같다. 가장 단순하게 성공할 수 있는 방법.\n  • 젊은 생에는 저축이 중요, 후반생에는 투자가 압도적으로 중요."},
+  "2026-11-16": {"m1": "• 할 수 있는 만큼 저축하기\n  • 남은 달 정해놓은 저축 금액 지키기\n  • 제대로 돈을 즐기자", "m2": "• 상황에 맞추어 저축을 조절한다.\n  • 소득과 지출을 2027년 전에 다시 체크하기"},
+  "2026-11-17": {"m1": "• 지출 줄이기보다 소득 늘리기에 집중\n  • 부를 축적하려면 인적자본 → 금융자산 전환", "m2": "• 인적자본(시간,가르치기)을 금융자산(수익창출자산)으로 전환하기\n  • 지출 줄이기는 한계가 있지만 소득 늘리기는 한계가 없다"},
+  "2026-11-18": {"m1": "• 소비시 2배의 규칙 활용.\n  • ’돈‘ 원하는 삶을 살아가기 위한 도구로 이용할 것.\n  • 나의 삶의 가치와 목적에 맞게 소비.", "m2": "• 2배 법칙 활용 :소비 + 소비만큼 투자"},
+  "2026-11-19": {"m1": "• 소득이 늘어나면 지출도 늘어남(성과는 어느정도는 즐겨도 됨) 그러나 소득증가분의 최소 50% 저축하기", "m2": "• 소득 증가 시, 지출도 증가하므로 그 생활을 유지하려면 노후 자금도 늘어나게 되어 은퇴가 늦어진다.\n  • 소득 증가분의 최소 50% 저축은 저축해야한다."},
+  "2026-11-20": {"m1": "• 어떤 종류의 빚이든 재정관리를 위한 수단이 될 수 있음", "m2": "• 빚은 미래의 기대수익을 염두했을 때 오히려 기회일 수 있다. 빚을 마음의 짐으로 생각하는 것에서 벗어나자"},
+  "2026-11-22": {"m1": "• 어느 소득 계층에 속하든 주택은 자산을 축척하는 중요한 원천이 될 수 있음.\n  • 주택 구매시 소득과 물가는 늘고, 주택담보대출의 월 상환액은 그대로라면, 소득 대비 상환 부담은 절반으로 줄어듦.", "m2": "• 집 구매시 높은 인플레이션으로 인해 매월 갚아야하는 주택담보대출금이 실질적으로 미래에는 절반으로 줄어들 수 있음을 기억하자"},
+  "2026-11-23": {"m1": "• 목돈 모으는 목표 기간이 2년 이하라면 현금저축이 최적. 2년 이상일시 채권,주식 이용 (수익으로 인플레이션에 따른 구매력 하락을 일부 상쇄)", "m2": "• 목돈 모으기 : 시간지평이 2년 이내는 현금 저축, 2년 이상은 주식과 채권"},
+  "2026-11-24": {"m1": "• 은퇴자산 = 25 * 연간 필요 지출\n  • 4퍼센트 법칙 : 매년 은퇴 자산의 4퍼센트까지만 사용\n  • 교차점 : 재정적 자유를 안겨주는 지점 (월간 투자수입 > 월간지출)\n  • 은퇴에서 가장 중요한 것은 돈이 아니다. 자신이 어떤 삶을 원하는지 알아야한다", "m2": "• 4퍼센트 법칙 : 매년 은퇴 자산의 4퍼센트까지만 사용하기\n  • 교차점 규칙 : 월간 투자수익 > 월간 지출\n  • 월간 투자수입 = 교차자산 x 월간 투자수익률\n  • 은퇴 후 삶에 대해 생각해야한다."},
+  "2026-11-25": {"m1": "• 많은 투자, 많은 저축을 위해 내 미래를 소중히 여기기\n  • 투자 : 인플레이션 대응하며 내 자산을 지킬 수 있는 수단\n  • 인적자본을 금융자산으로 전환", "m2": "• 미래의 자기 모습을 떠올리기 : 투자 습관 개선\n  • 인적자본을 금융자산으로 전환, 인플레이션에 대응하기"},
+  "2026-11-26": {"m1": "• 부를 이루는 방법은 다양\n  • 각자의 상황에 맞게 포트폴리오 구성하기", "m2": "• 주식 / 채권 으로 구성된 포트폴리오 필요"},
+  "2026-11-27": {"m1": "• 포트폴리오에 채권 구성 필요\n  • 내 브랜드 잘 만들어보기 (오너십, 소유권의 개념! 내 매장은 수익창출자산이 될 수 있다)", "m2": "• 내 생각에 아주 장기로 보았을 때 소량은 농지 투자도 관심을 가져야할 것 같다."},
+  "2026-11-29": {"m1": "• 개별 종목 주식은 매수하지 말 것.\n  • 1926년부터 2016년까지 주식이 국채보다 수익이 높았던 이유는 단 4%에 해당하는 주식 수익 덕분.\n  • 4%에 해당하는 기업을 선택할 자신이 있는가? 4%기업도 영원하리란 보장이 없다.\n  • 투자 결정과 성과와의 인과관계가 불확실.", "m2": "• 1926년부터 2016년까지 국채보다 수익이 높았던 이유는 4%에 해당하는 기업의 주식 덕.\n  • 딱 5개 기업이 10% 부를 창출. 수많은 기업 중 5개를 추려낼 수 있는가?\n  • 개별주식 투자는 성패의 인과관계를 판단하기 어렵다. 잘한다 못한다 증명할 수 없음은 실존적 위기를 가져온다.\n  • 주식투자에서 실적 저하는 ‘만일’의 문제가 아니라 ‘언제‘의 문제다"},
+  "2026-11-30": {"m1": "• 대부분의 주식시장은 대부분의 기간에 상승한다. 투자를 해야 할 최적의 시장타이밍은 ‘가능하면 빨리’\n  • 바이나우 : 한번에 모든 돈을 투자하는 행위\n  • 애버리지인 : 가진 돈을 꾸준히 투자하는 행위.\n  • 바이나우가 애버리지인 보다 수익이 더 좋다. 폭락장에서는 그 반대.", "m2": "• 대부분의 경우 바이나우가 수익률이 높다.\n  • 폭락장의 경우 에버리지인 방식이 안전하다."},
+  "2026-12-01": {"m1": "• 평균단가분할매입법 : 같은 금액으로 꾸준히 주식매수\n  • 바이더딥 : 최저점 매수 전략. 현금 저축 후 저점일때만 매수\n  • 바이더딥이 평균단가분할매입법 보다 수익이 저조\n  • 가능하면 빨리, 자주 투자하라.", "m2": "• 저점은 자주 오지 않고 예측이 불가능하기 때문에 버이더딥은 평균단가분할매입법보다 수익이 저조하다.\n  • 현금들고 기다리다가 복리 효과를 놓친다\n  • 가능하면 빨리, 자주 투자하라"},
+  "2026-12-02": {"m1": "• 수익률순서위험 : 기간별 수익률 순서에 따라 포트폴리오의 최종 가치가 달라짐.\n  • 은퇴 후 첫 10년 동안의 투자수익률이 가장 중요 (나1992년 → 2055년 ~2065년 가장 높은 수익률이 필요한 시점)\n  • 은퇴를 앞두고 하락장을 맞이해도 손실을 줄일 방법은 있다. (분산투자, 인출줄이기,수입보충하기)", "m2": "• 투자금이 계속 커지므로 마이너스 수익률이 ‘먼저‘가 ’나중’보다 더 많은 수익을 올림.\n  • 언제 투자를 시작했냐는 타이밍, 운이 중요하지만, 가장 중요한 것은 마지막 은퇴 후 첫 10년(2045~2055년)동안의 투자 수익률이 가장 중요 > 이때 악운을 줄여야한다.\n  • 은퇴 후 시장의 악운줄이는 방법 : 리스크 낮은 채권 등 분산투자, 하락장 시 인출을 줄이기, 파트타임노동"},
+  "2026-12-03": {"m1": "• 때로는 아무런 리스크도 감수하지 않으려는 태도가 가장 커다란 리스크가 될 수 있다.\n  • 주식시장 15% 하락할 때는 채권에 투자, 그렇지 않은 해는 모두 주식에 투자 → 장기적으로 투자수익 극대화\n  • 주식 굴곡에 유일한 대응은 분산투자.\n  • 변동성은 피해갈 수 없다 두려워하지 마라.", "m2": "• 투자 수익을 극대화 : 0-15% 하락 수용 / 15% 이상 하락시 채권 등으로 회피\n  • 그러나 미래를 알 수 없기 때문에 변동성을 받아들여야하며 분산투자로 대응해야함"},
+  "2026-12-04": {"m1": "• 시장이 회복한다는 가정하에 폭락장 투자 > 폭락전에 투자한 사람보다 훨씬 더 큰 수익을 낳는다.\n  • 하락하는 위기 상황에서도 ‘그냥 계속 사기’를 한다면 미래의 연간 수익률 양호.\n  • 30년이라는 시간 동안 인플레이션을 적용한 후에 손해를 볼 확률을 12% = 자산가치가 줄어들 가능성 1/8 , 자산 가치를 늘릴 가능성 7/8 확률을 기대하기.\n  • 어떤 나쁜 일이 일어날지 모른다는 두려움이 투자를 결정하게 두어서는 안됨. 기회를 적극 활용. 금융 패닉은 기회.", "m2": "• 시장 폭락은 (대체로) 매입의 기회다\n  • 30년 투자 시, 손해보고 자산가치 줄어들 가능성 1/8, 늘릴 가능성 7/8"},
+  "2026-12-05": {"m1": "얼마 안남았당. 뿌듯하다 뿌듯해 !", "m2": "고지가 보인다 보여"},
+  "2026-12-06": {"m1": "• 자산을 매도하는 정당한 이유 1.포트폴리오 재조정 2.손실을 보는 포지션에서 빠져나오기 위해 3.재정적인 필요가 있을때\n  • 시장은 장기적으로 상승하므로 매수와 반대로 분할매도가 유리하다.\n  • 포트 재조정을 하지 않은것이 수익률이 더 높지만 리스크 관리를 위해 필요함. 매도 재조정은 세금을 피해갈 수 없음. 계속 매입할 여력이 있다면 매입 재조정을 이용할 것.", "m2": "<매도 이유 3가지>\n  1. 포트폴리오 재조정\n  • 재조정을 하지 않을 시 주식 비중이 채권보다 많아짐. 리스크를 줄이기 위해서 재조정 필요.\n  • 매년 1회의 연례 재조정 추천 : 시장 모니터링 시간 최소화 및 세금 관련 재정 결정과 동시에 가능\n  • 매도 외에 추천 방법 : 주식 비율이 높아졌을 때,주식을 팔지 않고 채권 추가 매입해 비율을 맞추기\n2.편중된(손실) 포지션 탈출\n  • 매도 수량 결정 시 ‘후회 최소화’ 프레임워크 사용해서 주식이 올랐을 시, 후회없을 정도만 매도.\n3.재정적 필요 시 : 원하는 삶을 위한 소비."},
+  "2026-12-07": {"m1": "• 매도 수량을 결정할 때는 ‘후회 최소화’ 프레임워크를 사용\n  • 편중된 포시젼을 갖고있다면 감당 가능한 기준 정하기. 그에 따라 매도하기.\n  • 자산 매도는 원하는 것을 얻기 위한 하나의 방법.", "m2": "-"},
+  "2026-12-08": {"m1": "• 세금 문제는 개인의 상황이 중요한 변수. 연령,가족구조,주거 형태 등이 모두 투자 관련 세금 문제에 영향을 미친다\n  • 우리나라에는 로스 401과 같은 세금을 먼저 내는 계좌는X\n  • 자산배분이 수익률에 미치는 영향력은 100%이상. 개인 투자자는 자산로케이션 중요.(세제 혜택이 있는 계좌에서 자산배분을 하는것이 효율적인 전략.)", "m2": "• 자산로케이션, 자산을 과세, 비과세 등 다양한 형태의 계좌에 나눠서 배치하는 방식\n  • 세후소득을 극대화 하고 싶다면 수익률이 가장 높은 자산을 비과세 계좌에 넣고, 수익률이 가장 낮은 자산을 과세 계좌에 넣는 것이 이상적. BUT 재조정 문제 때문에  세금에서는 효율이 떨어지지만 저자는 모든 계좌에 비슷한 비율로 놓는 것을 추천.\n  • 채권과 같은 저수익 자산을 과세에 놓고 유동성을 가지는 편이 좋음"},
+  "2026-12-09": {"m1": "ISA\n• 투자 수익에 대한 세금을 줄이는 계좌\n• 손익통산 가능\n• 일반형 200만 원, 서민형 400만 원 비과세\n• 초과 수익은 9.9% 분리과세\n• 의무 가입 기간 3년\n연금저축펀드\n• 노후 준비를 위한 계좌\n• 연간 600만 원까지 세액공제 대상\n• 투자 중 과세이연\n• 만 55세 이후 연금으로 수령하면 낮은 세율 적용\nIRP\n• 퇴직금과 개인 노후자금을 관리하는 계좌\n• 연금저축과 합산해 연간 900만 원까지 세액공제 대상\n• 퇴직금 수령 가능\n• 중도인출과 위험자산 투자 비중에 제한이 있음", "m2": "• 중요한 것은 실제 손에 쥐어지는 세후 수익"},
+  "2026-12-10": {"m1": "•부자의 정답은 없다. 상대적인 개념이기 때문이다\n  • 내 자산은 누가봐도 부자라고 생각이 들지 않겠지만 부자처럼 행동 하려고 노력중. 항상 부자라면 이렇게 하겠지 부자라면 어떻게 할까 생각을 많이함. 그렇게 행동하다보면 진짜 부자가 된 것 같음(?)", "m2": "- 사실 나는 이 파트는 공감은 안감. 하지만 이 글을 통해서 부자의 기준을 좀 더 자세히 정해볼 필요가 있다고 생각함. 싸가지없는 우리 학원 건물주를 보고 부자라고 생각하진 않는 것처럼.\n\n현재 떠오르는 부자의 기준\n  • 1. 미래에 노후 대비가 되어있는 것인데 그것이 아직 모호하기 때문에 나는 부자는 아닌 것 같음.\n  • 2. 내가 부담을 느끼지 않고 충분히 효과적인 금액을 내가 아닌 도움이 필요한 존재를 위해 활용할 수 있을 때. 사회적 변화를 만들어낼 수 있는 정도일때."},
+  "2026-12-11": {"m2": "• 시간이 가장 중요하다."}
 };
 const SEED_COMMENTS = {
-  'r1|2026-11-20': [ {who:'m1', text:'이번편은 잘 안읽힌다ㅠㅜ 다시 체크하기'}, {who:'m2', text:'화이팅!'} ],
-  'r1|2026-12-07': [ {who:'m1', text:'나의 마소…ㅠㅠ'}, {who:'m2', text:'후회프레임이랍시고 1주 남겼던 나 ㅋㅋㅋㅋㅋ 더 배아픔 ㅋㅋ'} ],
-  'r1|2026-12-10': [ {who:'m1', text:'미리 부자!! 중요한거 같아.'} ],
-  'r1|2026-12-11': [ {who:'m2', text:'끝!!!!!'} ]
+  "r1|2026-11-20": [{who:"m1", text:"이번편은 잘 안읽힌다ㅠㅜ 다시 체크하기"}, {who:"m2", text:"화이팅!"}],
+  "r1|2026-11-24": [{who:"m2", text:"정체성 이야기는 솔직히 공감은 가지 않는다 난 놀고 먹으면 좋을거 같기 때문에 ㅋㅋㅋ"}, {who:"m1", text:"많은 문제를 해결할 수 있을 정도로 돈이 있어본적이 없기엨ㅋㅋㅋㅋ 일단 돈을 좀 가져봐야겠어 ㅋㅋㅋ"}],
+  "r1|2026-12-07": [{who:"m1", text:"나의 마소…ㅠㅠ"}, {who:"m2", text:"후회프레임이랍시고 1주 남겼던 나 ㅋㅋㅋㅋㅋ 더 배아픔 ㅋㅋ"}],
+  "r1|2026-12-10": [{who:"m1", text:"미리 부자!! 중요한거 같아."}],
+  "r1|2026-12-11": [{who:"m2", text:"끝!!!!!"}]
 };
 const SEED_MISSED = {   // 읽지 못한 날 (시안용)
   m3: ['2026-11-22', '2026-12-11'],
@@ -803,8 +812,75 @@ function viewLibrary() {
 
 /* ---- 새 독서 만들기 ---- */
 function tog(on, handler) { return `<button class="tog ${on ? 'on' : ''}" onclick="${handler}" aria-pressed="${on}">${on ? SVG_CHECK : ''}</button>`; }
+/* ---- 날짜별 읽기 계획 (노션처럼 “Ch. 11-1, Ch. 11-2”로 나눠 읽을 수 있어요) ---- */
+const DOWK = ['일', '월', '화', '수', '목', '금', '토'];
+function nrTotal(key) { const n = state.nr; return Math.max(1, Math.min(200, Number(key === 'same' ? n.chapters : nrEach(key).chapters) || 1)); }
+// 시작일 · 전체 챕터 수 · 하루에 읽을 챕터 수 · 나눠 읽을 챕터로 날짜별 계획과 끝나는 날을 계산해요.
+// 토요일은 따라잡기 날(❤️)이고, 나눠 읽을 챕터는 칸을 하나 더 써서 “Ch. 11-1, Ch. 11-2”가 돼요.
+function buildPlan(start, total, splitsStr, per) {
+  const k = Math.max(1, Number(per) || 1);
+  const sp = [...new Set(String(splitsStr || '').split(/[^0-9]+/).filter(Boolean).map(Number))].filter(c => c >= 1 && c <= total);
+  const slots = [];
+  for (let c = 1; c <= total; c++) { if (sp.includes(c)) slots.push({ c, t: 'Ch. ' + c + '-1' }, { c, t: 'Ch. ' + c + '-2' }); else slots.push({ c, t: 'Ch. ' + c }); }
+  const dates = [], labels = [];
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) return { dates, labels, readDays: 0 };
+  let q = 0, i = 0, readDays = 0;
+  while (q < slots.length && i < 400) {
+    const d = addDays(start, i++); dates.push(d);
+    if (weekday(d) === 6) { labels.push('❤️'); continue; }
+    const day = slots.slice(q, q + k); q += k; readDays++;
+    if (day.length === 1) labels.push(day[0].t);
+    else if (day.every(x => x.t === 'Ch. ' + x.c)) labels.push(day[0].t === day[day.length - 1].t ? day[0].t : 'Ch. ' + day[0].c + '~' + day[day.length - 1].c);
+    else labels.push(day.map(x => x.t).join(', '));
+  }
+  for (let j = labels.length - 1; j >= 0; j--) if (labels[j] !== '❤️') { labels[j] += ' 완독'; break; }
+  return { dates, labels, readDays };
+}
+function autoPlan(key) { const pl = planOf(key); return buildPlan(state.nr.start, nrTotal(key), pl.splits, pl.per); }
+// 같이 읽기 전체 날짜: 같은 책이면 그 계획, 각자 다른 책이면 가장 오래 걸리는 사람 기준이에요.
+function nrDates() {
+  const n = state.nr, keys = n.kind === 'same' ? ['same'] : n.members;
+  let best = [];
+  keys.forEach(k => { const d = planDates(k); if (d.length > best.length) best = d; });
+  return best;
+}
+function planDates(key) { const pl = planOf(key), a = autoPlan(key); return a.dates; }
+function planOf(key) {
+  const n = state.nr, o = key === 'same' ? n : nrEach(key);
+  return o.plan || (o.plan = { per: 1, splits: '', dirty: false, labels: [], open: false });
+}
+function planLabels(key) {
+  const plan = planOf(key), auto = autoPlan(key).labels, all = nrDates();
+  const l = plan.dirty ? auto.map((x, i) => plan.labels[i] != null ? plan.labels[i] : x) : auto;
+  while (l.length < all.length) l.push('❤️');          // 먼저 끝난 사람은 남는 날이 여유(❤️)로 채워져요
+  return l;
+}
+function nrEdit(key, i, v) { const plan = planOf(key); plan.labels = planLabels(key); plan.labels[i] = v.trim(); plan.dirty = true; render(); }
+function nrReset(key) { const plan = planOf(key); plan.dirty = false; plan.labels = []; }
+function nrSplits(key, v) { const plan = planOf(key); plan.splits = v; nrReset(key); render(); }
+function nrPer(key, k) { const plan = planOf(key); plan.per = k; nrReset(key); render(); }
+function nrTotalSet(key, v) { const n = state.nr; const x = Math.max(1, Math.min(200, Number(v) || 1)); if (key === 'same') n.chapters = x; else nrEach(key).chapters = x; nrReset(key); render(); }
+function nrPlanToggle(key) { const plan = planOf(key); plan.open = !plan.open; render(); }
+function planEditor(key) {
+  const plan = planOf(key), n = state.nr, a = autoPlan(key), dates = nrDates();
+  const total = nrTotal(key);
+  let h = `<div class="fld">책 전체 챕터 수</div>
+    <input type="number" min="1" max="200" value="${total}" onchange="nrTotalSet('${key}',this.value)">
+    <div class="fld">하루에 읽을 챕터</div>
+    <div class="seg" style="margin-top:4px">${[1, 2, 3, 4].map(k => `<button class="btn ${Number(plan.per) === k ? 'dk' : ''}" onclick="nrPer('${key}',${k})">${k}챕터씩</button>`).join('')}</div>
+    <div class="fld">나눠 읽을 챕터 <span class="muted">(오래 걸리는 챕터 번호. 예: 11, 18, 19)</span></div>
+    <input type="text" placeholder="없으면 비워 두세요" value="${esc(plan.splits)}" onchange="nrSplits('${key}',this.value)">`;
+  if (!a.dates.length) return h + '<div class="muted" style="margin-top:8px">시작일을 먼저 골라 주세요.</div>';
+  const labels = planLabels(key);
+  const own = a.dates.length, end = a.dates[own - 1];
+  h += `<div class="muted" style="margin-top:8px">${shortDate(end)} (${DOWK[weekday(end)]})에 끝나요 · 총 ${own}일 · 읽는 날 ${a.readDays}일${plan.dirty ? ' · 직접 고친 계획' : ''}</div>
+    <div style="margin-top:6px"><button class="btn sm" onclick="nrPlanToggle('${key}')">${plan.open ? '날짜별 계획 접기' : '날짜별 계획 보기 · 고치기'}</button>
+      ${plan.dirty ? `<button class="btn sm" style="margin-left:8px" onclick="nrReset('${key}');render()">자동으로 다시</button>` : ''}</div>`;
+  if (plan.open) h += `<div style="margin-top:8px">${dates.map((d, i) => `<div class="prow ${labels[i] === '❤️' ? 'heart' : ''}"><span class="pd">${shortDate(d)} (${DOWK[weekday(d)]})</span><input type="text" value="${esc(labels[i])}" placeholder="예: Ch. 3, Ch. 11-1" onchange="nrEdit('${key}',${i},this.value)"></div>`).join('')}</div>`;
+  return h;
+}
 function openNewRound() {
-  state.nr = { kind: 'same', title: '', author: '', chapters: 20, name: '', start: addDays(REAL_TODAY, 1), days: 21,
+  state.nr = { kind: 'same', title: '', author: '', chapters: 20, name: '', start: addDays(REAL_TODAY, 1),
                members: sortedByStart()[0].members.slice(), each: {} };
   render();
 }
@@ -814,24 +890,24 @@ function newRoundForm() {
   return `<div class="sec"><div class="eh">새 독서 시작</div>
     <div class="seg"><button class="btn ${same ? 'dk' : ''}" onclick="state.nr.kind='same';render()">같은 책</button>
       <button class="btn ${same ? '' : 'dk'}" onclick="state.nr.kind='each';render()">각자 다른 책</button></div>
-    <div class="muted" style="margin-top:6px">${same ? '모두가 한 권을 같이 읽어요.' : '기간은 같고, 사람마다 읽는 책이 달라요.'}</div>
+    <div class="muted" style="margin-top:6px">${same ? '모두가 한 권을 같이 읽어요.' : '사람마다 읽는 책이 달라요. 끝나는 날은 가장 늦게 끝나는 사람에 맞춰요.'}</div>
     ${same
       ? `<div class="fld">책 제목</div><input type="text" value="${esc(n.title)}" oninput="state.nr.title=this.value">
          <div class="fld">저자</div><input type="text" value="${esc(n.author)}" oninput="state.nr.author=this.value">`
       : `<div class="fld">독서 이름 (비워 두면 “각자 읽기”)</div><input type="text" value="${esc(n.name)}" oninput="state.nr.name=this.value">`}
-    <div class="two"><div><div class="fld">시작일</div><input type="date" value="${n.start}" oninput="state.nr.start=this.value"></div>
-      <div><div class="fld">기간(일)</div><input type="number" min="3" max="120" value="${n.days}" oninput="state.nr.days=this.value"></div>
-      ${same ? `<div><div class="fld">총 장 수</div><input type="number" min="1" max="200" value="${n.chapters}" oninput="state.nr.chapters=this.value"></div>` : ''}</div>
+    <div class="fld">시작일</div><input type="date" value="${n.start}" onchange="state.nr.start=this.value;render()">
+    ${same ? planEditor('same') : ''}
     <div class="fld">함께하는 사람 (${n.members.length}/6명)</div>
     ${roster.map(p => {
       const on = n.members.includes(p.id);
       let h = `<div class="srow"><span class="grow">${esc(p.name)}</span>${tog(on, `nrToggle('${p.id}')`)}</div>`;
       if (on && !same) { const e = nrEach(p.id);
-        h += `<div class="sub-in"><div><div class="fld">${esc(p.name)}이(가) 읽을 책 제목</div><input type="text" placeholder="책 제목을 적어요" value="${esc(e.title)}" oninput="nrEach('${p.id}').title=this.value"></div>
-          <div><div class="fld">총 장 수</div><input type="number" min="1" max="200" value="${e.chapters}" oninput="nrEach('${p.id}').chapters=this.value"></div></div>`; }
+        h += `<div class="sub-in col"><div class="fld">${esc(p.name)}이(가) 읽을 책 제목</div><input type="text" placeholder="책 제목을 적어요" value="${esc(e.title)}" oninput="nrEach('${p.id}').title=this.value">
+          <div class="fld">저자</div><input type="text" value="${esc(e.author || '')}" oninput="nrEach('${p.id}').author=this.value">
+          ${planEditor(p.id)}</div>`; }
       return h;
     }).join('')}
-    <div class="muted" style="margin:10px 0 14px">토요일은 따라잡기 날, 나머지 날에 장을 고르게 나눠요.${same ? '' : ''}</div>
+    <div class="muted" style="margin:10px 0 14px">토요일은 따라잡기 날(❤️)이에요. 날짜별 계획에서 칸을 직접 고치면 그대로 따라요.</div>
     <div class="row"><button class="btn dk" onclick="createRound()">만들기</button><button class="btn" onclick="state.nr=null;render()">취소</button></div>
     ${state.msg ? `<div class="err">${esc(state.msg)}</div>` : ''}</div>`;
 }
@@ -841,26 +917,32 @@ function nrToggle(id) {
   render();
 }
 function createRound() {
-  const n = state.nr, days = Number(n.days), same = n.kind === 'same';
+  const n = state.nr, same = n.kind === 'same';
   if (!/^\d{4}-\d{2}-\d{2}$/.test(n.start)) { state.msg = '시작일을 골라 주세요.'; return render(); }
-  if (!(days >= 3 && days <= 120)) { state.msg = '기간은 3~120일로 해 주세요.'; return render(); }
   if (!n.members.length) { state.msg = '함께하는 사람을 한 명 이상 골라 주세요.'; return render(); }
+  const dates = nrDates(), mk = (title, author, key) => {
+    const labels = planLabels(key);
+    const miss = labels.findIndex(l => !l);
+    if (miss >= 0) return { err: shortDate(dates[miss]) + ' 칸에 읽을 챕터를 적어 주세요.' };
+    const rd = labels.filter(l => l !== '❤️').length;
+    return { book: { title, author, chapters: rd, plan: dates.map((d, i) => [d, labels[i]]) } };
+  };
   let r;
   if (same) {
-    const ch = Number(n.chapters);
     if (!n.title.trim()) { state.msg = '책 제목을 적어 주세요.'; return render(); }
-    if (!(ch >= 1)) { state.msg = '총 장 수는 1 이상으로 해 주세요.'; return render(); }
-    const book = mkBook(n.title.trim(), n.author.trim(), n.start, days, ch);
-    r = { id: 'r' + Date.now(), kind: 'same', title: book.title, dates: book.plan.map(p => p[0]), members: n.members.slice(), books: sameBooks(n.members, book) };
+    const m = mk(n.title.trim(), n.author.trim(), 'same');
+    if (m.err) { state.msg = m.err; return render(); }
+    r = { id: 'r' + Date.now(), kind: 'same', title: m.book.title, dates: dates.slice(), members: n.members.slice(), books: sameBooks(n.members, m.book) };
   } else {
     const books = {};
     for (const id of n.members) {
-      const e = nrEach(id), ch = Number(e.chapters);
+      const e = nrEach(id);
       if (!e.title.trim()) { state.msg = nameOf(id) + '의 책 제목을 적어 주세요.'; return render(); }
-      if (!(ch >= 1)) { state.msg = nameOf(id) + '의 총 장 수는 1 이상으로 해 주세요.'; return render(); }
-      books[id] = mkBook(e.title.trim(), '', n.start, days, ch);
+      const m = mk(e.title.trim(), (e.author || '').trim(), id);
+      if (m.err) { state.msg = nameOf(id) + ': ' + m.err; return render(); }
+      books[id] = m.book;
     }
-    r = { id: 'r' + Date.now(), kind: 'each', title: n.name.trim() || '각자 읽기', dates: books[n.members[0]].plan.map(p => p[0]), members: n.members.slice(), books };
+    r = { id: 'r' + Date.now(), kind: 'each', title: n.name.trim() || '각자 읽기', dates: dates.slice(), members: n.members.slice(), books };
   }
   rounds.push(r); state.nr = null; state.msg = '';
   state.lib[r.id] = true; render();
@@ -908,7 +990,7 @@ function viewSettings() {
       let h = `<div class="srow"><span class="grow">${esc(p.name)}</span>${tog(on, `toggleMember('${p.id}')`)}</div>`;
       if (on && !same) { const bk = bookOf(sr, p.id);
         h += `<div class="sub-in"><div><div class="fld">${esc(p.name)}이(가) 읽는 책 제목</div><input type="text" placeholder="책 제목을 적어요" value="${esc(bk.title)}" onchange="setBook('${p.id}','title',this.value)"></div>
-          <div><div class="fld">총 장 수</div><input type="number" min="1" max="200" value="${bk.chapters || 20}" onchange="setBook('${p.id}','chapters',this.value)"></div></div>`; }
+          <div><div class="fld">총 챕터 수</div><input type="number" min="1" max="200" value="${bk.chapters || 20}" onchange="setBook('${p.id}','chapters',this.value)"></div></div>`; }
       return h;
     }).join('')}
     <div class="muted just" style="margin-top:10px">끄면 화면에서만 빠지고, 지금까지의 기록은 남아요. 다시 켜면 돌아와요.</div>
