@@ -998,7 +998,15 @@ function nrEdit(key, i, v) { const plan = planOf(key); plan.labels = planLabels(
 function nrReset(key) { const plan = planOf(key); plan.dirty = false; plan.labels = []; }
 function nrSplits(key, v) { const plan = planOf(key); plan.splits = v; nrReset(key); render(); }
 function nrPer(key, k) { const plan = planOf(key); plan.per = k; nrReset(key); render(); }
-function nrTotalSet(key, v) { const n = state.nr; const x = Math.max(1, Math.min(200, Number(v) || 1)); if (key === 'same') n.chapters = x; else nrEach(key).chapters = x; nrReset(key); render(); }
+function nrTotalSet(key, v) {
+  const n = state.nr, plan = planOf(key), old = autoPlan(key).labels, cur = planLabels(key);
+  const x = Math.max(1, Math.min(200, Number(v) || 1));
+  if (key === 'same') n.chapters = x; else nrEach(key).chapters = x;
+  // 직접 고친 칸은 그대로 두고, 챕터가 늘거나 줄어든 날짜만 새로 맞춰요
+  if (plan.dirty) { const nw = autoPlan(key).labels; plan.labels = nw.map((l, i) => (i < old.length && cur[i] !== old[i]) ? cur[i] : l); }
+  else plan.labels = [];
+  render();
+}
 function nrPlanToggle(key) { const plan = planOf(key); plan.open = !plan.open; render(); }
 function planEditor(key) {
   const plan = planOf(key), n = state.nr, a = autoPlan(key), dates = nrDates();
