@@ -80,7 +80,7 @@ input:focus,textarea:focus,select:focus{outline:none; border-bottom-color:var(--
     display:inline-flex; align-items:center; justify-content:center; font-size:12px; flex:none; line-height:1;}
 .av.on{background:var(--dark); border-color:var(--dark); color:#fff;}
 .av.me{outline:1px solid var(--rule); outline-offset:2px;}
-.av.ph{background-size:cover; background-position:center; background-repeat:no-repeat; opacity:.5; border:0;}
+.av.ph{background-size:cover; background-position:center; background-repeat:no-repeat; opacity:.5; border:0; outline:1px solid var(--rule); outline-offset:2px;}   /* 사진은 모두 같은 바깥 테두리 */
 .av.ph.on{opacity:1;}
 .plate{display:flex; flex-wrap:wrap; justify-content:center; gap:16px 18px; padding:6px 0;}
 .plate .it{text-align:center; font-size:12px; width:60px; line-height:1.5;}
@@ -555,6 +555,8 @@ function quoteFor(r, d) {                         // 모든 독서의 따라잡�
   return QUOTES[0];
 }
 const labelHtml = (p, r, d) => p === '❤️' ? esc(quoteFor(r, d)) : esc(p);
+// 달력 칸에는 챕터 숫자만 ("Ch. 21 더 알고 싶은 이야기" → "Ch. 21", "Ch. 9, Ch. 10-1" → "Ch. 9,10-1")
+const calLabel = p => { const m = p.match(/^Ch\.\s*\d+(?:-\d)?(?:~\d+)?(?:\s*,\s*(?:Ch\.\s*)?\d+(?:-\d)?(?:~\d+)?)*/); return m ? m[0].replace(/,\s*Ch\.\s*/g, ',').replace(/\s*,\s*/g, ',') : p.replace(' 완독', ''); };
 const plainLabel = p => p === '❤️' ? '따라잡기' : p;
 // 다른 사람 메모는 내가 그날 읽기를 체크한 뒤에 열려요 (스포 방지)
 const canSee = (r, d, who) => who === me || !isMember(r, me) || db.getRecord(r.id, d, me).done;
@@ -760,7 +762,7 @@ function bookDetail(r) {
   r.dates.forEach(d => {
     const lab = labelOf(r, d, r.members[0]);
     const dots = r.members.map(m => `<span class="dot ${db.getRecord(r.id, d, m).done ? 'on' : ''}"></span>`).join('');
-    const l = lab === '❤️' ? '“' : same ? esc(lab.replace(' 완독', '')) : '';
+    const l = lab === '❤️' ? '“' : same ? esc(calLabel(lab)) : '';
     cells += `<button class="cell ${d === T && st === '진행 중' ? 'today' : ''} ${d === sel ? 'sel' : ''}" onclick="pickCal('${r.id}','${d}')">
       <div class="d">${parts(d)[2]}</div><div class="l">${l}</div><div class="dots">${dots}</div></button>`;
   });
@@ -778,7 +780,7 @@ ${same
       ${canEditMembers ? '' : `<div class="kv" style="margin:0"><span class="k">참여</span><span class="v">${r.members.map(m => esc(nameOf(m))).join(', ')} (${r.members.length}명)</span></div>`}`
         : `<div class="kv"><span class="k">기간</span><span class="v">${shortDate(rStart(r))} ~ ${shortDate(rEnd(r))} · ${esc(r.title)}</span></div>
       ${r.members.map((m, i) => `<div class="kv" ${i === r.members.length - 1 ? 'style="margin:0"' : ''}><span class="k">${esc(nameOf(m))}</span><span class="v">${esc(bookOf(r, m).title)}</span></div>`).join('')}`}
-    ${canEditMembers ? memberEditor(r) : ''}</div>
+    ${canEditMembers ? memberEditor(r) + fixEditor(r) : ''}</div>
     ${reviewSec(r)}
     <div class="sec"><div class="eh"><span>읽은 만큼 짙어져요</span></div>
       <div class="plate">${plate}</div></div>
@@ -1204,6 +1206,42 @@ function toggleMember(rid, id) {
   else { r.members = inRosterOrder(r.members.concat(id)); ensureBook(r, id); }
   saveRound(r); render();
 }
+// 만든 뒤에 고치기 (주최자만, 끝난 책은 빼고): 책 제목·저자·날짜별 계획
+state.fixOpen = {};
+function fixBooks(r, m) { return r.kind === 'same' ? Object.values(r.books) : [bookOf(r, m)]; }
+function setFix(rid, field, v) {
+  if (!isHost()) return; const r = roundById(rid); v = v.trim(); if (!r || !v) return render();
+  if (field === 'title') { r.title = v; fixBooks(r).forEach(b => b.title = v); }          // 같은 책: 책 제목 = 독서 이름
+  else if (field === 'rtitle') r.title = v;                                              // 각자 다른 책: 독서 이름
+  else if (field === 'author') fixBooks(r).forEach(b => b.author = v);
+  saveRound(r); render();
+}
+function setPlanFix(rid, m, i, v) {
+  if (!isHost()) return; const r = roundById(rid); v = v.trim(); if (!r || !v) return render();
+  fixBooks(r, m).forEach(b => { if (b.plan[i]) b.plan[i][1] = v; });
+  saveRound(r); render();
+}
+function toggleFix(rid) { state.fixOpen[rid] = !state.fixOpen[rid]; render(); }
+function fixEditor(r) {
+  const same = r.kind === 'same', open = !!state.fixOpen[r.id];
+  let h = `<div style="margin-top:20px"><button class="btn sm" onclick="toggleFix('${r.id}')">${open ? '고치기 접기' : '책 정보 · 날짜별 계획 고치기'}</button></div>`;
+  if (!open) return h;
+  h += same
+    ? `<div class="fld">책 제목</div><input type="text" value="${esc(r.title)}" onchange="setFix('${r.id}','title',this.value)">
+       <div class="fld">저자</div><input type="text" value="${esc(bookOf(r, r.members[0]).author || '')}" onchange="setFix('${r.id}','author',this.value)">`
+    : `<div class="fld">독서 이름</div><input type="text" value="${esc(r.title)}" onchange="setFix('${r.id}','rtitle',this.value)">`;
+  r.members.forEach(m => {
+    if (!same && r.kind !== 'same') h += `<div class="fld">${esc(nameOf(m))}의 책 저자</div><input type="text" value="${esc(bookOf(r, m).author || '')}" onchange="setMemberAuthor('${r.id}','${m}',this.value)">`;
+  });
+  const owners = same ? [r.members[0]] : r.members;
+  owners.forEach(m => {
+    const b = bookOf(r, m);
+    h += `<div class="fld">날짜별 계획${same ? '' : ' · ' + esc(nameOf(m)) + ' (' + esc(b.title) + ')'}</div><div style="margin-top:6px">` +
+      b.plan.map((x, i) => `<div class="plrow ${x[1] === '❤️' ? 'heart' : ''}"><span class="pd">${shortDate(x[0])} (${DOWK[weekday(x[0])]})</span><input type="text" value="${esc(x[1])}" onchange="setPlanFix('${r.id}','${m}',${i},this.value)"></div>`).join('') + `</div>`;
+  });
+  return h;
+}
+function setMemberAuthor(rid, m, v) { if (!isHost()) return; const r = roundById(rid); if (r) { bookOf(r, m).author = v.trim(); saveRound(r); } render(); }
 function setMemberTitle(rid, id, v) { if (!isHost()) return; const r = roundById(rid); if (r && v.trim()) { bookOf(r, id).title = v.trim(); saveRound(r); } render(); }
 function memberEditor(r) {
   const same = r.kind === 'same', msg = state.memMsg && state.memMsg.rid === r.id ? `<div class="err">${esc(state.memMsg.t)}</div>` : '';
