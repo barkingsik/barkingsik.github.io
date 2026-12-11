@@ -914,7 +914,7 @@ function calDay(r, d) {
     const rec = db.getRecord(r.id, d, m), bk = bookOf(r, m), lab = labelOf(r, d, m);
     const visible = ended || canSee(r, d, m), has = rec.memo.trim() !== '';
     if (m === me && isMember(r, me) && !ended) {   // 내 칸: 날짜 전이라도 미리 읽고 적고 체크할 수 있어요
-      return `<div class="prow" style="cursor:default">${avatar(m, rec.done)}<div class="pcol"><div class="pl1">${esc(nameOf(m))}${d > REAL_TODAY ? '<span class="sub">미리 읽기</span>' : ''}</div></div><span class="pck">${rec.done ? SVG_CHECK : ''}</span></div>
+      return `<div class="prow" style="cursor:default">${avatar(m, rec.done)}<div class="pcol"><div class="pl1">${esc(nameOf(m))}${same ? '' : `<span class="sub">«${esc(bk.title)}» ${esc(plainLabel(lab))}</span>`}</div>${d > REAL_TODAY ? '<div class="ppre">미리 읽기</div>' : ''}</div><span class="pck">${rec.done ? SVG_CHECK : ''}</span></div>
       <div class="pbody own"><button class="btn full ${rec.done ? 'dk' : ''}" onclick="toggleDone('${d}','${r.id}')">${rec.done ? SVG_CHECK + ' 읽었어요' : '다 읽었어요'}</button>
         <div style="height:14px"></div>
         <textarea placeholder="기억하고 싶은 것을 적어요" oninput="saveMemo('${d}',this.value,'${r.id}')">${esc(rec.memo)}</textarea></div>`;
